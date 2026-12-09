@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+
+export default function ForgotPasswordPage() {
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+    setPending(true);
+
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email }),
+      });
+      const result: { message?: string } = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not request a reset link.");
+      }
+
+      setMessage(result.message || "Check your email for next steps.");
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Could not request a reset link.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen min-h-svh items-center justify-center bg-background px-4 py-6 text-foreground">
+      <section className="w-full max-w-[400px] rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-7">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] bg-foreground text-[19px] font-bold tracking-[-0.06em] text-white"
+          >
+            N
+          </span>
+          <div>
+            <p className="text-[15px] font-bold leading-[1.15] tracking-[-0.02em]">
+              Nexus CallBridge
+            </p>
+            <p className="mt-[3px] text-[11px] leading-[1.3] text-muted-foreground">
+              Secure workspace access
+            </p>
+          </div>
+        </div>
+        <header className="mt-6 text-center">
+          <h1 className="text-[30px] font-bold leading-[1.08] tracking-[-0.055em] sm:text-[34px]">
+            Forgot your password?
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+            Enter your workspace email and we’ll send a password reset link if
+            an active account exists.
+          </p>
+        </header>
+
+        <form className="mt-5 grid gap-3.5" onSubmit={handleSubmit}>
+          <label className="block text-xs font-semibold text-neutral-700">
+            Email address
+            <input
+              autoComplete="email"
+              className="mt-1.5 block h-[46px] w-full rounded-[9px] border border-border bg-white px-[13px] text-foreground outline-none transition focus:border-neutral-600 focus:outline-3 focus:outline-neutral-900/10 placeholder:text-placeholder"
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              type="email"
+              value={email}
+            />
+          </label>
+          {message && (
+            <p
+              aria-live="polite"
+              className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2.5 text-[13px] leading-5 text-neutral-700"
+            >
+              {message}
+            </p>
+          )}
+          {error && (
+            <p
+              aria-live="polite"
+              className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2.5 text-[13px] leading-5 text-neutral-700"
+              role="alert"
+            >
+              {error}
+            </p>
+          )}
+          <button
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[9px] border border-foreground bg-foreground px-[18px] text-sm font-semibold text-white transition-colors hover:border-ink-secondary hover:bg-ink-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900/20 disabled:cursor-not-allowed disabled:opacity-55"
+            disabled={pending}
+            type="submit"
+          >
+            {pending ? "Sending..." : "Send reset link"}
+          </button>
+        </form>
+
+        <Link
+          className="mt-6 block text-center text-[13px] font-semibold text-ink-secondary underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900/20"
+          href="/login"
+        >
+          Back to sign in
+        </Link>
+      </section>
+    </main>
+  );
+}
