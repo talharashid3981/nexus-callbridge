@@ -3,6 +3,9 @@ import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import AgentActivity from "@/models/AgentActivity";
+import { isAgentOnline } from "@/lib/realtime/server";
+import { getEffectiveAgentAvailabilityStatus } from "@/lib/realtime/availability";
 import User from "@/models/User";
 
 const updateUserSchema = z
@@ -75,8 +78,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   const user = await User.findById(userId);
 
-  if (!user) {
-    return NextResponse.json({ message: "User not found" }, { status: 404 });
+  if (!user || user.role !== "agent") {
+    return NextResponse.json({ message: "Agent not found" }, { status: 404 });
   }
 
   return NextResponse.json({
@@ -86,6 +89,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      availabilityStatus: getEffectiveAgentAvailabilityStatus(
+        user.availabilityStatus,
+        isAgentOnline(user.realtimeLastSeenAt),
+      ),
+      availabilityUpdatedAt:
+        user.availabilityUpdatedAt ?? user.createdAt,
+      isOnline: isAgentOnline(user.realtimeLastSeenAt),
       createdAt: user.createdAt,
     },
   });
@@ -138,14 +148,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const user = await User.findByIdAndUpdate(
-    userId,
-    { $set: { name: parsed.data.name } },
-    { new: true, runValidators: true },
-  );
+  const user = await User.findById(userId);
 
-  if (!user) {
-    return NextResponse.json({ message: "User not found" }, { status: 404 });
+  if (!user || user.role !== "agent") {
+    return NextResponse.json({ message: "Agent not found" }, { status: 404 });
+  }
+
+  const previousName = user.name;
+  user.name = parsed.data.name;
+  await user.save();
+
+  if (previousName !== user.name) {
+    await AgentActivity.create({
+      agentId: user._id,
+      actorId: currentUser._id,
+      actorName: currentUser.name,
+      action: "profile_updated",
+      previousValue: previousName,
+      newValue: user.name,
+    });
   }
 
   return NextResponse.json({
@@ -155,6 +176,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      availabilityStatus: getEffectiveAgentAvailabilityStatus(
+        user.availabilityStatus,
+        isAgentOnline(user.realtimeLastSeenAt),
+      ),
+      availabilityUpdatedAt:
+        user.availabilityUpdatedAt ?? user.createdAt,
+      isOnline: isAgentOnline(user.realtimeLastSeenAt),
     },
   });
 }

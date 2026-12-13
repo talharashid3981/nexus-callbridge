@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
+import AppPreloader from "@/components/app-preloader";
+import ToastProvider from "@/components/toast-provider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const poppins = Poppins({
+  weight: ["500", "700"],
+  variable: "--font-poppins",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  weight: ["400", "500", "600"],
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -21,10 +25,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background font-[family-name:var(--font-geist-sans)] text-foreground">
-        {children}
+      <body className="min-h-full flex flex-col bg-app-bg font-sans text-text">
+        <AppPreloader>
+          <ToastProvider>{children}</ToastProvider>
+        </AppPreloader>
       </body>
     </html>
   );

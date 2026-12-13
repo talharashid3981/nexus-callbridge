@@ -2,6 +2,7 @@ import { verify } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
 
 const profileSchema = z
@@ -61,6 +62,9 @@ export async function GET(request: NextRequest) {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      availabilityStatus: user.availabilityStatus ?? "Offline",
+      availabilityUpdatedAt:
+        user.availabilityUpdatedAt ?? user.createdAt,
     },
   });
 }
@@ -96,8 +100,20 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
+  const previousName = user.name;
   user.name = parsed.data.name;
   await user.save();
+
+  if (user.role === "agent" && previousName !== user.name) {
+    await AgentActivity.create({
+      agentId: user._id,
+      actorId: user._id,
+      actorName: user.name,
+      action: "profile_updated",
+      previousValue: previousName,
+      newValue: user.name,
+    });
+  }
 
   return NextResponse.json({
     user: {
@@ -106,6 +122,9 @@ export async function PATCH(request: NextRequest) {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      availabilityStatus: user.availabilityStatus ?? "Offline",
+      availabilityUpdatedAt:
+        user.availabilityUpdatedAt ?? user.createdAt,
     },
   });
 }

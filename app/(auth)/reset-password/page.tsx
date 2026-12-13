@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
+import { useToastState } from "@/components/use-toast-state";
 
 export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen min-h-svh items-center justify-center bg-background px-4 py-6 text-sm text-muted-foreground">
+        <main className="flex min-h-screen min-h-svh items-center justify-center bg-page px-4 py-6 text-sm text-muted">
           Loading reset form...
         </main>
       }
@@ -23,8 +24,8 @@ function ResetPasswordForm() {
   const token = searchParams.get("token") || "";
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [, setMessage] = useToastState("success");
+  const [, setError] = useToastState("error");
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -70,20 +71,20 @@ function ResetPasswordForm() {
   }
 
   return (
-    <main className="flex min-h-screen min-h-svh items-center justify-center bg-background px-4 py-6 text-foreground">
-      <section className="w-full max-w-[400px] rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-7">
+    <main className="flex min-h-screen min-h-svh items-center justify-center bg-page px-4 py-6 text-ink">
+      <section className="w-full max-w-[400px] rounded-2xl border border-border bg-surface p-6 shadow-none sm:p-7">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] bg-foreground text-[19px] font-bold tracking-[-0.06em] text-white"
+            className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-brand-900 text-[19px] font-bold tracking-[-0.06em] text-surface"
           >
             N
           </span>
           <div>
-            <p className="text-[15px] font-bold leading-[1.15] tracking-[-0.02em]">
+            <p className="text-[15px] font-bold leading-[1.15] tracking-[-0.02em] font-display">
               Nexus CallBridge
             </p>
-            <p className="mt-[3px] text-[11px] leading-[1.3] text-muted-foreground">
+            <p className="mt-[3px] text-[11px] leading-[1.3] text-muted">
               Secure workspace access
             </p>
           </div>
@@ -92,17 +93,17 @@ function ResetPasswordForm() {
           <h1 className="text-[30px] font-bold leading-[1.08] tracking-[-0.055em] sm:text-[34px]">
             Set a new password
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+          <p className="mt-2 text-sm leading-relaxed text-text-2">
             Choose a new password for your workspace account.
           </p>
         </header>
 
         <form className="mt-5 grid gap-3.5" onSubmit={handleSubmit}>
-          <label className="block text-xs font-semibold text-neutral-700">
+          <label className="block text-xs font-semibold text-text">
             New password
             <input
               autoComplete="new-password"
-              className="mt-1.5 block h-[46px] w-full rounded-[9px] border border-border bg-white px-[13px] text-foreground outline-none transition focus:border-neutral-600 focus:outline-3 focus:outline-neutral-900/10 placeholder:text-placeholder"
+              className="mt-1.5 block h-[46px] w-full rounded-[10px] border border-border bg-surface px-[13px] text-ink outline-none transition focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15 placeholder:text-placeholder"
               minLength={8}
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -110,11 +111,11 @@ function ResetPasswordForm() {
               value={password}
             />
           </label>
-          <label className="block text-xs font-semibold text-neutral-700">
+          <label className="block text-xs font-semibold text-text">
             Confirm new password
             <input
               autoComplete="new-password"
-              className="mt-1.5 block h-[46px] w-full rounded-[9px] border border-border bg-white px-[13px] text-foreground outline-none transition focus:border-neutral-600 focus:outline-3 focus:outline-neutral-900/10 placeholder:text-placeholder"
+              className="mt-1.5 block h-[46px] w-full rounded-[10px] border border-border bg-surface px-[13px] text-ink outline-none transition focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15 placeholder:text-placeholder"
               minLength={8}
               onChange={(event) => setConfirmPassword(event.target.value)}
               required
@@ -122,25 +123,8 @@ function ResetPasswordForm() {
               value={confirmPassword}
             />
           </label>
-          {message && (
-            <p
-              aria-live="polite"
-              className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2.5 text-[13px] leading-5 text-neutral-700"
-            >
-              {message}
-            </p>
-          )}
-          {error && (
-            <p
-              aria-live="polite"
-              className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2.5 text-[13px] leading-5 text-neutral-700"
-              role="alert"
-            >
-              {error}
-            </p>
-          )}
           <button
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-[9px] border border-foreground bg-foreground px-[18px] text-sm font-semibold text-white transition-colors hover:border-ink-secondary hover:bg-ink-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900/20 disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-[18px] text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
             disabled={pending || !token}
             type="submit"
           >
@@ -149,7 +133,7 @@ function ResetPasswordForm() {
         </form>
 
         <Link
-          className="mt-6 block text-center text-[13px] font-semibold text-ink-secondary underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900/20"
+          className="mt-6 block text-center text-[13px] font-semibold text-ink-secondary underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15"
           href="/login"
         >
           Back to sign in

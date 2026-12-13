@@ -3,6 +3,12 @@ import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import {
+  disconnectRealtimeUser,
+  isAgentOnline,
+  publishAgentState,
+} from "@/lib/realtime/server";
+import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
 
 const accountStatusSchema = z.object({
@@ -88,12 +94,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const targetUser = await User.findById(userId);
+  let targetUser = await User.findById(userId);
 
   if (!targetUser) {
     return NextResponse.json({ message: "User not found" }, { status: 404 });
   }
-
   if (
     !parsed.data.isActive &&
     targetUser.role === "supervisor" &&
@@ -112,8 +117,74 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
   }
 
-  targetUser.isActive = parsed.data.isActive;
-  await targetUser.save();
+  const previousStatus = targetUser.isActive;
+  const previousAvailability = targetUser.availabilityStatus;
+  if (
+    targetUser.role === "agent" &&
+    previousStatus &&
+    !parsed.data.isActive
+  ) {
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: targetUser._id, isActive: true, activeCallId: null },
+      {
+        $set: {
+          isActive: false,
+          availabilityStatus: "Offline",
+          availabilityUpdatedAt: new Date(),
+        },
+        $unset: { voiceDeviceRegisteredAt: 1, realtimeLastSeenAt: 1 },
+      },
+      { new: true },
+    );
+    if (!updatedUser) {
+      return NextResponse.json(
+        {
+          message:
+            "The agent status changed or an active call started. Refresh and try again.",
+        },
+        { status: 409 },
+      );
+    }
+    targetUser = updatedUser;
+  } else {
+    targetUser.isActive = parsed.data.isActive;
+    await targetUser.save();
+  }
+
+  if (targetUser.role === "agent" && previousStatus !== targetUser.isActive) {
+    await AgentActivity.create({
+      agentId: targetUser._id,
+      actorId: currentUser._id,
+      actorName: currentUser.name,
+      action: targetUser.isActive ? "account_activated" : "account_deactivated",
+      previousValue: previousStatus ? "Active" : "Inactive",
+      newValue: targetUser.isActive ? "Active" : "Inactive",
+    });
+  }
+  if (
+    targetUser.role === "agent" &&
+    previousAvailability !== targetUser.availabilityStatus
+  ) {
+    await AgentActivity.create({
+      agentId: targetUser._id,
+      actorId: currentUser._id,
+      actorName: currentUser.name,
+      action: "availability_changed",
+      previousValue: previousAvailability,
+      newValue: targetUser.availabilityStatus,
+    });
+  }
+  if (targetUser.role === "agent") {
+    if (!targetUser.isActive) {
+      disconnectRealtimeUser(targetUser._id.toString());
+    }
+    publishAgentState(
+      targetUser._id.toString(),
+      targetUser.availabilityStatus ?? "Offline",
+      targetUser.isActive && isAgentOnline(targetUser.realtimeLastSeenAt),
+      targetUser.availabilityUpdatedAt ?? targetUser.updatedAt ?? new Date(),
+    );
+  }
 
   return NextResponse.json({
     user: {
@@ -122,6 +193,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       email: targetUser.email,
       role: targetUser.role,
       isActive: targetUser.isActive,
+      availabilityStatus: targetUser.availabilityStatus ?? "Offline",
+      availabilityUpdatedAt:
+        targetUser.availabilityUpdatedAt ?? targetUser.createdAt,
+      isOnline:
+        targetUser.isActive && isAgentOnline(targetUser.realtimeLastSeenAt),
     },
   });
 }

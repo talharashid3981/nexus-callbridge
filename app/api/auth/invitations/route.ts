@@ -3,7 +3,9 @@ import { verify } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import { createNotification } from "@/lib/notifications/service";
 import Invitation from "@/models/Invitation";
+import Notification from "@/models/Notification";
 import User from "@/models/User";
 
 const invitationSchema = z.object({
@@ -108,6 +110,10 @@ export async function POST(request: NextRequest) {
     email: parsed.data.email,
     acceptedAt: { $exists: false },
   });
+  await Notification.deleteMany({
+    recipientEmail: parsed.data.email,
+    type: "agent_invitation",
+  });
 
   const invitation = await Invitation.create({
     email: parsed.data.email,
@@ -115,6 +121,21 @@ export async function POST(request: NextRequest) {
     invitedBy: supervisor._id,
     expiresAt,
   });
+  const invitationNotificationKey = `agent-invitation:${invitation._id}`;
+  try {
+    await createNotification({
+      recipientEmail: parsed.data.email,
+      type: "agent_invitation",
+      title: "New invitation received",
+      message: "You have been invited to join Nexus CallBridge as an agent.",
+      href: "/dashboard",
+      dedupeKey: invitationNotificationKey,
+      createdBy: supervisor._id,
+    });
+  } catch (error) {
+    await Invitation.deleteOne({ _id: invitation._id });
+    throw error;
+  }
 
   const invitationUrl = new URL("/accept-invitation", appBaseUrl);
   invitationUrl.searchParams.set("token", token);
@@ -139,6 +160,7 @@ export async function POST(request: NextRequest) {
 
     if (!emailResponse.ok) {
       await Invitation.deleteOne({ _id: invitation._id });
+      await Notification.deleteOne({ dedupeKey: invitationNotificationKey });
       console.error("Brevo invitation delivery failed", {
         status: emailResponse.status,
       });
@@ -149,6 +171,7 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     await Invitation.deleteOne({ _id: invitation._id });
+    await Notification.deleteOne({ dedupeKey: invitationNotificationKey });
     console.error("Brevo invitation delivery failed", error);
     return NextResponse.json(
       { message: "Could not deliver the invitation email" },

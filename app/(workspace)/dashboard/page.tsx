@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAppReady } from "@/components/app-ready-context";
 import AgentDashboard from "./agent-dashboard";
 import SupervisorDashboard from "./supervisor-dashboard";
+import WorkspaceLoader from "@/components/workspace-loader";
 
 interface CurrentUser {
   id: string;
@@ -11,10 +13,18 @@ interface CurrentUser {
   email: string;
   role: "agent" | "supervisor";
   isActive: boolean;
+  availabilityStatus:
+    | "Available"
+    | "On Call"
+    | "Busy"
+    | "Break"
+    | "Offline";
+  availabilityUpdatedAt: string;
 }
 
 export default function DashboardPage() {
   const router = useRouter();
+  const signalAppReady = useAppReady();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [error, setError] = useState("");
 
@@ -30,6 +40,7 @@ export default function DashboardPage() {
         });
 
         if (response.status === 401) {
+          signalAppReady();
           router.replace("/login");
           return;
         }
@@ -44,6 +55,9 @@ export default function DashboardPage() {
         }
 
         setUser(result.user);
+        if (result.user.role === "agent") {
+          signalAppReady();
+        }
       } catch (loadError) {
         if (controller.signal.aborted) {
           return;
@@ -53,29 +67,30 @@ export default function DashboardPage() {
             ? loadError.message
             : "Could not load your account.",
         );
+        signalAppReady();
       }
     }
 
     void loadCurrentUser();
     return () => controller.abort();
-  }, [router]);
+  }, [router, setError, signalAppReady]);
 
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center px-5">
-        <div className="w-full max-w-md rounded-[14px] border border-border-subtle bg-white p-6 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-[14px] border border-border bg-surface p-6 text-center shadow-none">
           <h1 className="text-[17px] font-bold tracking-[-0.025em]">
             Unable to open your workspace
           </h1>
           <p
             aria-live="polite"
-            className="mt-3 rounded-lg border border-border-subtle bg-surface-muted px-3 py-2.5 text-[13px] leading-5 text-neutral-700"
+            className="mt-3 rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
             role="alert"
           >
             {error}
           </p>
           <button
-            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-[9px] border border-foreground bg-foreground px-[18px] text-sm font-semibold text-white transition-colors hover:border-ink-secondary hover:bg-ink-secondary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-neutral-900/20"
+            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-[18px] text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15"
             onClick={() => window.location.reload()}
             type="button"
           >
@@ -87,15 +102,7 @@ export default function DashboardPage() {
   }
 
   if (!user) {
-    return (
-      <div
-        aria-label="Loading workspace"
-        className="flex min-h-screen items-center justify-center"
-        role="status"
-      >
-        <span className="h-10 w-10 animate-spin rounded-full border-4 border-neutral-300 border-t-black" />
-      </div>
-    );
+    return <WorkspaceLoader />;
   }
 
   if (user.role === "supervisor") {

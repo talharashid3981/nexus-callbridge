@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import AgentActivity from "@/models/AgentActivity";
 import Invitation from "@/models/Invitation";
 import User from "@/models/User";
 
@@ -74,6 +75,8 @@ export async function POST(request: NextRequest) {
       passwordHash,
       role: "agent",
       isActive: true,
+      availabilityStatus: "Offline",
+      availabilityUpdatedAt: now,
     });
   } catch (error) {
     if (isDuplicateKeyError(error)) {
@@ -102,6 +105,14 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+
+  await AgentActivity.create({
+    agentId: user._id,
+    actorId: user._id,
+    actorName: user.name,
+    action: "account_created",
+    newValue: "Agent account created",
+  });
 
   return NextResponse.json(
     {

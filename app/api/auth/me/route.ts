@@ -59,6 +59,9 @@ export async function GET(request: NextRequest) {
       email: user.email,
       role: user.role,
       isActive: user.isActive,
+      availabilityStatus: user.availabilityStatus ?? "Offline",
+      availabilityUpdatedAt:
+        user.availabilityUpdatedAt ?? user.createdAt,
     },
   });
 }

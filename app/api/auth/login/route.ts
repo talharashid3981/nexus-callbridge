@@ -3,6 +3,7 @@ import { sign } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
 
 const loginSchema = z.object({
@@ -61,6 +62,29 @@ export async function POST(request: NextRequest) {
       { message: "Invalid email or password" },
       { status: 401 },
     );
+  }
+
+  if (user.role === "agent" && !user.activeCallId) {
+    const previousStatus = user.availabilityStatus ?? "Offline";
+    user.availabilityStatus = "Available";
+    user.availabilityUpdatedAt = new Date();
+    user.realtimeLastSeenAt = undefined;
+    user.voiceDeviceRegisteredAt = undefined;
+    await user.save();
+    if (previousStatus !== "Available") {
+      try {
+        await AgentActivity.create({
+          agentId: user._id,
+          actorId: user._id,
+          actorName: user.name,
+          action: "availability_changed",
+          previousValue: previousStatus,
+          newValue: "Available",
+        });
+      } catch (error) {
+        console.error("Could not record availability reset during agent login", error);
+      }
+    }
   }
 
   const maxAge = parsed.data.rememberMe ? 30 * 24 * 60 * 60 : 8 * 60 * 60;
