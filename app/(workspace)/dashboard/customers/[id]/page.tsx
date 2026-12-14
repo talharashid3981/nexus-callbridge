@@ -125,7 +125,7 @@ function isCustomerStatus(value: string): value is CustomerStatus {
 }
 
 function CustomerProfileContent({ user }: { user: DashboardUser }) {
-  const { socket } = useRealtime();
+  const { updates } = useRealtime();
   const router = useRouter();
   const pathname = usePathname();
   const customerId = pathname.split("/").filter(Boolean).at(-1) ?? "";
@@ -262,20 +262,13 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
   }, [callPage, callRefresh, customerId, setCallError]);
 
   useEffect(() => {
-    if (!socket) return;
-    function refreshCustomerCalls(event?: { customerId: string | null }) {
-      if (!event || event.customerId === customerId) {
-        setCallRefresh((refresh) => refresh + 1);
-      }
-    }
-    const refreshOnConnect = () => refreshCustomerCalls();
-    socket.on("call:updated", refreshCustomerCalls);
-    socket.on("connect", refreshOnConnect);
+    if (!updates) return;
+    const refreshCalls = () => setCallRefresh((refresh) => refresh + 1);
+    updates.on("poll", refreshCalls);
     return () => {
-      socket.off("call:updated", refreshCustomerCalls);
-      socket.off("connect", refreshOnConnect);
+      updates.off("poll", refreshCalls);
     };
-  }, [customerId, socket]);
+  }, [updates]);
 
   useEffect(() => {
     if (user.role !== "supervisor") return;

@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import PhoneNumberInput from "@/components/phone-number-input";
-import { useRealtime } from "@/components/realtime-provider";
 import { useToastState } from "@/components/use-toast-state";
 
 type AgentAvailabilityStatus =
@@ -99,7 +98,6 @@ async function syncVoicePresence(registered: boolean) {
 }
 
 export default function VoiceCallWidget() {
-  const { socket } = useRealtime();
   const deviceRef = useRef<Device | null>(null);
   const currentCallRef = useRef<Call | null>(null);
   const currentCallIdRef = useRef("");
@@ -395,30 +393,15 @@ export default function VoiceCallWidget() {
         setAgentAvailability(status);
       }
     }
-    function onAgentState(event: {
-      availabilityStatus: AgentAvailabilityStatus;
-      isOnline: boolean;
-    }) {
-      setAgentAvailability(
-        event.availabilityStatus === "On Call"
-          ? "On Call"
-          : event.isOnline
-            ? event.availabilityStatus
-            : "Offline",
-      );
-    }
-
     void loadAvailability();
     window.addEventListener("nexus:agent-availability", onAgentAvailability);
     window.addEventListener("nexus:availability-updated", onAgentAvailability);
-    socket?.on("agent:state", onAgentState);
     return () => {
       controller.abort();
       window.removeEventListener("nexus:agent-availability", onAgentAvailability);
       window.removeEventListener("nexus:availability-updated", onAgentAvailability);
-      socket?.off("agent:state", onAgentState);
     };
-  }, [socket]);
+  }, []);
 
   useEffect(() => {
     let disposed = false;

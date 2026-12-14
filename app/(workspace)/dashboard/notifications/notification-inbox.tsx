@@ -37,7 +37,7 @@ export default function NotificationInbox({
   user: DashboardUser;
 }) {
   const router = useRouter();
-  const { socket, isConnected } = useRealtime();
+  const { updates, isReady } = useRealtime();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -98,16 +98,16 @@ export default function NotificationInbox({
     const controller = new AbortController();
     void Promise.resolve().then(() => loadNotifications(controller.signal));
     return () => controller.abort();
-  }, [isConnected, loadNotifications]);
+  }, [isReady, loadNotifications]);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!updates) return;
     const onNotification = () => void loadNotifications();
-    socket.on("notification", onNotification);
+    updates.on("notification", onNotification);
     return () => {
-      socket.off("notification", onNotification);
+      updates.off("notification", onNotification);
     };
-  }, [loadNotifications, socket]);
+  }, [loadNotifications, updates]);
 
   async function setReadState(
     notification: NotificationItem,

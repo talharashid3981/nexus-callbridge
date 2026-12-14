@@ -3,7 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import AgentActivity from "@/models/AgentActivity";
-import { isAgentOnline, publishAgentState } from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import { getEffectiveAgentAvailabilityStatus } from "@/lib/realtime/availability";
 import Call from "@/models/Call";
 import User from "@/models/User";
@@ -44,7 +44,6 @@ export async function POST(request: NextRequest) {
   await connectToDatabase();
 
   const now = new Date();
-  const wasOnline = isAgentOnline(user.realtimeLastSeenAt);
   const previousStatus = user.availabilityStatus ?? "Offline";
   let updatedUser = null;
   const activeCall = user.activeCallId
@@ -136,15 +135,6 @@ export async function POST(request: NextRequest) {
       previousValue: previousStatus,
       newValue: nextStatus,
     });
-  }
-
-  if (!wasOnline || previousStatus !== nextStatus) {
-    publishAgentState(
-      updatedUser._id.toString(),
-      nextStatus,
-      true,
-      updatedUser.availabilityUpdatedAt ?? updatedUser.updatedAt ?? now,
-    );
   }
 
   return NextResponse.json({

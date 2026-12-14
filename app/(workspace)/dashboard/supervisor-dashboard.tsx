@@ -207,7 +207,7 @@ export default function SupervisorDashboard({
   user,
 }: SupervisorDashboardProps) {
   const signalAppReady = useAppReady();
-  const { socket } = useRealtime();
+  const { updates } = useRealtime();
   const router = useRouter();
   const pathname = usePathname();
   const isAgentsPage = pathname === "/dashboard/agents";
@@ -320,24 +320,18 @@ export default function SupervisorDashboard({
       void loadMonitoring(true);
     };
     void loadMonitoring();
-    socket?.on("agent:state", refresh);
-    socket?.on("call:updated", refresh);
-    socket?.on("connect", refresh);
-    const fallbackRefresh = window.setInterval(refresh, 15000);
+    updates?.on("poll", refresh);
 
     return () => {
       controller.abort();
-      socket?.off("agent:state", refresh);
-      socket?.off("call:updated", refresh);
-      socket?.off("connect", refresh);
-      window.clearInterval(fallbackRefresh);
+      updates?.off("poll", refresh);
     };
   }, [
     isSupervisorHome,
     monitoringRefresh,
     setMonitoringError,
     signalAppReady,
-    socket,
+    updates,
   ]);
 
   useEffect(() => {
@@ -408,14 +402,10 @@ export default function SupervisorDashboard({
 
     void loadAgents();
     const refresh = () => void loadAgents(true);
-    socket?.on("agent:state", refresh);
-    socket?.on("connect", refresh);
-    const presenceRefresh = window.setInterval(refresh, 15_000);
+    updates?.on("poll", refresh);
     return () => {
       controller.abort();
-      window.clearInterval(presenceRefresh);
-      socket?.off("agent:state", refresh);
-      socket?.off("connect", refresh);
+      updates?.off("poll", refresh);
     };
   }, [
     activeFilter,
@@ -424,7 +414,7 @@ export default function SupervisorDashboard({
     listPage,
     listRefresh,
     setListError,
-    socket,
+    updates,
     searchQuery,
   ]);
 
@@ -469,20 +459,13 @@ export default function SupervisorDashboard({
     }
 
     void loadAgentDetails();
-    const refresh = (event?: { agentId: string }) => {
-      if (!event || event.agentId === agentId) void loadAgentDetails();
-    };
-    const refreshOnConnect = () => refresh();
-    socket?.on("agent:state", refresh);
-    socket?.on("connect", refreshOnConnect);
-    const presenceRefresh = window.setInterval(refreshOnConnect, 15_000);
+    const refresh = () => void loadAgentDetails();
+    updates?.on("poll", refresh);
     return () => {
       controller.abort();
-      window.clearInterval(presenceRefresh);
-      socket?.off("agent:state", refresh);
-      socket?.off("connect", refreshOnConnect);
+      updates?.off("poll", refresh);
     };
-  }, [agentId, detailRefresh, setAgentLoadError, socket]);
+  }, [agentId, detailRefresh, setAgentLoadError, updates]);
 
   useEffect(() => {
     if (!agentId) {
@@ -537,18 +520,13 @@ export default function SupervisorDashboard({
     }
 
     void loadAgentActivity();
-    const refresh = (event?: { agentId: string }) => {
-      if (!event || event.agentId === agentId) void loadAgentActivity();
-    };
-    const refreshOnConnect = () => refresh();
-    socket?.on("agent:state", refresh);
-    socket?.on("connect", refreshOnConnect);
+    const refresh = () => void loadAgentActivity();
+    updates?.on("poll", refresh);
     return () => {
       controller.abort();
-      socket?.off("agent:state", refresh);
-      socket?.off("connect", refreshOnConnect);
+      updates?.off("poll", refresh);
     };
-  }, [activityPage, activityRefresh, agentId, setActivityError, socket]);
+  }, [activityPage, activityRefresh, agentId, setActivityError, updates]);
 
   async function inviteAgent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

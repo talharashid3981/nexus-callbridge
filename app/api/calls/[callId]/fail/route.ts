@@ -4,7 +4,6 @@ import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { releaseAgentAfterCall } from "@/lib/calls/availability";
 import { notifyCallLifecycle } from "@/lib/notifications/service";
-import { publishCallState } from "@/lib/realtime/server";
 import { clientCallFailureSchema } from "@/lib/calls/validation";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import Call from "@/models/Call";
@@ -68,12 +67,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
   await releaseAgentAfterCall(call._id, call.agentId);
   await notifyCallLifecycle(call);
-  publishCallState({
-    callId: call._id.toString(),
-    customerId: call.customerId?.toString() ?? null,
-    agentId: call.agentId?.toString() ?? null,
-    direction: call.direction,
-    status: call.status,
-  });
   return NextResponse.json({ message: "Call failure recorded" });
 }

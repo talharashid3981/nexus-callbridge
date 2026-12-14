@@ -6,7 +6,6 @@ import Notification, {
 import Call, { type CallRecord } from "@/models/Call";
 import Customer from "@/models/Customer";
 import User from "@/models/User";
-import { publishNotification } from "@/lib/realtime/server";
 
 type NotificationInput = Pick<
   NotificationRecord,
@@ -67,16 +66,6 @@ export async function createNotification(input: NotificationInput) {
     notification = await Notification.create(record);
   }
 
-  if (notification.userId) {
-    publishNotification(notification.userId.toString(), {
-      id: notification._id.toString(),
-      type: notification.type,
-      title: notification.title,
-      message: notification.message,
-      href: notification.href ?? null,
-      createdAt: notification.createdAt?.toISOString() ?? new Date().toISOString(),
-    });
-  }
   return notification;
 }
 

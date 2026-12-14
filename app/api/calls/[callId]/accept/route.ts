@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { notifyCallLifecycle } from "@/lib/notifications/service";
-import { publishCallState } from "@/lib/realtime/server";
 import Call from "@/models/Call";
 
 type RouteContext = { params: Promise<{ callId: string }> };
@@ -68,13 +67,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
   if (updatedCall) {
     await notifyCallLifecycle(updatedCall);
-    publishCallState({
-      callId: updatedCall._id.toString(),
-      customerId: updatedCall.customerId?.toString() ?? null,
-      agentId: updatedCall.agentId?.toString() ?? null,
-      direction: updatedCall.direction,
-      status: updatedCall.status,
-    });
   }
   return NextResponse.json({
     message: "Call accepted",

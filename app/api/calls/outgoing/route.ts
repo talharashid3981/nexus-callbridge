@@ -3,10 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { reserveAgentForCall } from "@/lib/calls/availability";
-import {
-  isAgentOnline,
-  publishCallState,
-} from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import { getTwilioVoiceConfig } from "@/lib/calls/providers/twilio";
 import { outgoingCallSchema } from "@/lib/calls/validation";
 import { findAccessibleCustomer } from "@/lib/customers/access";
@@ -137,14 +134,6 @@ export async function POST(request: NextRequest) {
       { status: 409 },
     );
   }
-
-  publishCallState({
-    callId: call._id.toString(),
-    customerId: customer._id.toString(),
-    agentId: user._id.toString(),
-    direction: "Outgoing",
-    status: call.status,
-  });
 
   return NextResponse.json(
     {

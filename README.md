@@ -5,8 +5,8 @@ customer management, browser-based calling, call records, team presence, and
 performance reporting in one workspace.
 
 The application is built with Next.js App Router and TypeScript. MongoDB stores
-users, customers, calls, and related records through Mongoose. A custom Node.js
-server runs Next.js and Socket.IO together for authenticated real-time updates.
+users, customers, calls, and related records through Mongoose. Authenticated
+workspace updates use short-interval polling for serverless compatibility.
 
 ## Features
 
@@ -18,7 +18,7 @@ server runs Next.js and Socket.IO together for authenticated real-time updates.
 | Call management | Manual call records and Twilio incoming/outgoing call workflows, call assignment, answer/reject/end actions, statuses, and history filters |
 | Call outcomes | Notes, dispositions, feedback, and follow-up flags/dates |
 | Recordings | Twilio recording metadata and authorized playback through an authenticated server endpoint |
-| Real-time updates | Socket.IO agent presence, call status, persistent notifications, and connected-call duration |
+| Workspace updates | Polled agent presence, call status, persistent notifications, and connected-call duration |
 | Notifications | Role-targeted event alerts, read/unread state, notification history, and supervisor system alerts |
 | Supervisor monitoring | Live team status, active and missed calls, recent calls, and agent activity |
 | Analytics | Call totals, direction, answered/missed counts, connected duration, agent performance, and daily/weekly/monthly trends |
@@ -33,7 +33,6 @@ Workspace features require an authenticated account.
 - Node.js 20.9 or later and npm
 - Next.js 16 App Router, React, and TypeScript
 - MongoDB and Mongoose
-- Socket.IO on the custom Node.js server
 - Twilio Voice JavaScript SDK and Programmable Voice
 - Brevo transactional email for invitations and password-reset links
 - Tailwind CSS
@@ -103,6 +102,7 @@ server-side; never add secrets to variables prefixed with `NEXT_PUBLIC_`.
 | `BREVO_API_KEY` | Sending invitations or password-reset email | Brevo API credential |
 | `BREVO_SENDER_EMAIL` | Sending invitations or password-reset email | Verified sender address in Brevo |
 | `BREVO_SENDER_NAME` | Optional | Sender display name; defaults to `Nexus CallBridge` |
+| `CRON_SECRET` | Scheduled follow-up processing | Bearer secret used to authenticate the Vercel Cron route |
 | `TWILIO_ACCOUNT_SID` | Real Twilio voice | Twilio account SID |
 | `TWILIO_AUTH_TOKEN` | Real Twilio voice and webhook verification | Twilio account auth token |
 | `TWILIO_API_KEY_SID` | Real Twilio voice | Twilio API key SID |
@@ -111,8 +111,6 @@ server-side; never add secrets to variables prefixed with `NEXT_PUBLIC_`.
 | `TWILIO_PHONE_NUMBER` | Real Twilio voice | Voice-capable Twilio number in E.164 format |
 | `TWILIO_WEBHOOK_BASE_URL` | Real Twilio voice | Public origin Twilio can reach; use HTTPS in production |
 | `TWILIO_RECORD_CALLS` | Optional | Recording is enabled by default; set to `false` to disable it |
-| `HOST` | Optional | Custom server bind address; defaults to `0.0.0.0` |
-| `PORT` | Optional | Custom server port; defaults to `3000` |
 
 `TWILIO_WEBHOOK_BASE_URL` must be an origin (scheme and host only), without a
 path, query string, or fragment. The application rejects invalid Twilio
@@ -322,39 +320,57 @@ The `VoiceProvider` interface and `MockVoiceProvider` class are present, but
 Browser calling requires valid Twilio configuration. Calls are not simulated
 when the provider is unavailable or a call fails.
 
-### Real-time server and deployment
+### Vercel deployment
 
-Socket.IO runs in-process with the custom `server.ts` Node.js server. Run
-production with:
+The project uses standard Next.js commands and is deployable as Vercel
+Functions. Dashboard updates and agent presence are polled every 15 seconds;
+Twilio Voice SDK calls and signed Twilio webhooks continue to use the Next.js
+API routes.
+
+1. Push the project to GitHub and import the repository in Vercel using the
+   Next.js framework preset.
+2. Set the required production environment variables from the
+   [Environment Variables](#environment-variables) table. Set `APP_URL` and
+   `TWILIO_WEBHOOK_BASE_URL` to the production HTTPS origin. Set a random
+   `CRON_SECRET` of at least 16 characters.
+3. Configure MongoDB Atlas network access for the Vercel functions. Prefer
+   Vercel static egress IPs or private connectivity where available; do not
+   expose the database to all IPs unless you have explicitly accepted that
+   risk.
+4. Deploy, then update the Twilio phone number and TwiML App voice webhook
+   URLs to `https://<production-host>/api/webhooks/twilio/voice`.
+5. Test sign-in, invitation/reset email delivery, agent presence, a real
+   incoming/outgoing call, call status updates, recording playback, and the
+   scheduled follow-up route before inviting production agents.
+
+`vercel.json` schedules follow-up reminders daily at 08:00 UTC so deployments
+work on Vercel Hobby. Hobby schedules run once per day and may be delayed by up
+to 59 minutes. For minute-level reminders, upgrade to Vercel Pro and change the
+schedule to `* * * * *`. Configure the same `CRON_SECRET` value in Vercel; the
+platform sends it in the scheduled request's `Authorization` header.
+
+To run production locally:
 
 ```bash
 npm run build
 npm start
 ```
 
-Deploy to a persistent Node.js host. Do not use `next start` by itself or a
-serverless deployment for this configuration; those do not run the in-process
-Socket.IO server. The current Socket.IO room state is single-instance. A
-multi-instance deployment needs sticky sessions and a shared Socket.IO adapter.
-
 ## Notifications and Follow-ups
 
-Notifications are persisted in MongoDB before being emitted to the recipient's
-authenticated Socket.IO room. The dashboard bell shows unread counts and recent
-items; the notification history page supports pagination, read/unread filters,
-and per-item or bulk read changes. Both roles receive relevant call status
-updates. Agents receive invitation, customer assignment, incoming-call, and
-follow-up notifications after signing in. Supervisors receive
-missed/completed-call and agent-offline notifications. Supervisors can also
-send system alerts to all active users or a selected role.
+Notifications are persisted in MongoDB. The dashboard polls for changes, while
+the notification history page supports pagination, read/unread filters, and
+per-item or bulk read changes. Agents receive invitation, customer assignment,
+incoming-call, and follow-up notifications. Supervisors receive
+missed/completed-call and agent-offline notifications and can send system
+alerts to all active users or a selected role.
 
-The custom Node.js server scans due call follow-ups once per minute. A unique
-notification deduplication key and a processed timestamp on the call prevent
-duplicate delivery across overlapping scans or server restarts. A reminder is
-generated only when a call has `followUpRequired` set, a due `followUpAt`, a
-non-active call status, and an assigned/handling agent. Actual socket delivery
-requires the recipient to be connected; unread notifications remain available
-from the API and inbox.
+The secured `/api/cron/follow-ups` route processes due reminders. A unique
+notification deduplication key and a processed timestamp on each call prevent
+duplicate delivery across repeated schedules. A reminder is generated only
+when a call has `followUpRequired` set, a due `followUpAt`, a non-active call
+status, and an assigned/handling agent. Unread notifications remain available
+from the API and inbox when a user is offline.
 
 Official Twilio references: [Voice JavaScript SDK](https://www.twilio.com/docs/voice/sdks/javascript),
 [Access Tokens](https://www.twilio.com/docs/iam/access-tokens),

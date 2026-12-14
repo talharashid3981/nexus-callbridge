@@ -4,7 +4,6 @@ import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { releaseAgentAfterCall } from "@/lib/calls/availability";
 import { notifyCallLifecycle } from "@/lib/notifications/service";
-import { publishCallState } from "@/lib/realtime/server";
 import { getVoiceProvider } from "@/lib/calls/providers";
 import Call from "@/models/Call";
 
@@ -83,12 +82,5 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
   await releaseAgentAfterCall(updated._id, updated.agentId);
   await notifyCallLifecycle(updated);
-  publishCallState({
-    callId: updated._id.toString(),
-    customerId: updated.customerId?.toString() ?? null,
-    agentId: updated.agentId?.toString() ?? null,
-    direction: updated.direction,
-    status: updated.status,
-  });
   return NextResponse.json({ message: "Call rejected" });
 }

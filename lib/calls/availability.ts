@@ -3,9 +3,8 @@ import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
 import {
   isAgentOnline,
-  publishAgentState,
   REALTIME_ONLINE_WINDOW_MS,
-} from "@/lib/realtime/server";
+} from "@/lib/realtime/availability";
 
 export async function reserveAgentForCall(
   callId: Types.ObjectId,
@@ -53,12 +52,6 @@ export async function reserveAgentForCall(
   } catch (error) {
     console.error("Could not record the agent availability change", error);
   }
-  publishAgentState(
-    agent._id.toString(),
-    "On Call",
-    isAgentOnline(agent.realtimeLastSeenAt),
-    agent.availabilityUpdatedAt ?? new Date(),
-  );
   return agent;
 }
 
@@ -106,10 +99,4 @@ export async function releaseAgentAfterCall(
       console.error("Could not record the agent availability change", error);
     }
   }
-  publishAgentState(
-    agent._id.toString(),
-    nextStatus,
-    isOnline,
-    agent.availabilityUpdatedAt ?? now,
-  );
 }

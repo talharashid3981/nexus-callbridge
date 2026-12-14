@@ -41,9 +41,9 @@ Nexus CallBridge is a call-centre CRM for **agents** and **supervisors**. It com
 | Fonts | Next.js Geist + Geist Mono variables; UI primarily Geist |
 | Charts | No chart library; custom HTML/CSS stacked bars |
 | Router | Next.js App Router |
-| State | Local React state + Context for Socket.IO; no Redux/Zustand |
+| State | Local React state + Context for polled workspace updates; no Redux/Zustand |
 | Database | MongoDB/Mongoose |
-| Real-time | Socket.IO custom Node.js server |
+| Workspace updates | 15-second polling; no persistent socket server |
 | Voice | Twilio Voice JavaScript SDK |
 | Email | Brevo REST API |
 | Authentication | Signed JWT in HTTP-only `cb_session` cookie |
@@ -288,7 +288,7 @@ Actions: `Accept invitation`, pending `Creating account...`, `Already have an ac
 
 **Supervisor dashboard layout:**
 
-- Monitoring refreshes on Socket.IO `agent:state`, `call:updated`, `connect`, and every 15 seconds.
+- Monitoring refreshes through the shared 15-second workspace polling loop.
 - Summary counts: active calls, total/online/available/on-call/busy/break/offline agents, calls/missed in 24 hours, calls/completed/missed/completion in week.
 - Team table columns: Agent, Availability, Calls, Completed, Missed, Talk time.
 - Active calls section
@@ -499,7 +499,7 @@ The Browser calling region exact text:
 
 Active call empty: `No active calls.`
 
-**APIs:** GET `/api/calls`, Socket.IO call updates, POST voice action routes.
+**APIs:** GET `/api/calls` (polled), POST voice action routes.
 
 ### `/dashboard/calls/history` — Call history ✅ Implemented
 
@@ -759,23 +759,19 @@ Actions: `account_created`, `profile_updated`, `account_activated`, `account_dea
 
 ## 8. Real-time and device behavior
 
-- Custom Node server combines Next.js and Socket.IO.
-- Socket.IO cookie authentication uses `cb_session`.
-- Agent room receives `agent:state`, call state, notifications.
-- Presence heartbeat every 20 seconds.
-- Agent connects:
+- Workspace updates use an authenticated polling loop compatible with Vercel Functions.
+- The agent presence heartbeat runs every 15 seconds.
+- Agent signs in:
   - if Offline/no active call, status becomes `Available`.
-- Agent disconnect:
-  - 10-second grace timer removes/marks socket; offline notification is created for supervisors.
-- Effective online status based on recent presence.
-- Socket reconnection delay starts 500ms and max 5 seconds; timeout 10 seconds.
-- Exact toast: `Live updates have reconnected.`
-- Exact warning: `Live updates disconnected. Reconnecting…`
-- Exact warning: `Live updates are unavailable. Reconnecting…`
-- Presence error toast: `Your online status could not be synchronized.`
-- Fallback supervisor/agent refresh every 15 seconds.
+- Agent signs out:
+  - Presence is marked offline and supervisors can receive an offline notification.
+- Effective online status is based on recent presence.
+- Workspace data refreshes every 15 seconds while the page is open.
+- Temporary polling failures show: `Workspace updates are temporarily unavailable.`
+- Agent presence is refreshed as part of the polling loop.
 - Active call voice status forces `On Call`.
-- Due follow-ups scanned every minute.
+- Due follow-ups are processed on the configured Vercel Cron schedule (daily
+  by default; minutely on Vercel Pro when configured).
 - Browser microphone permission is requested through Twilio SDK token/device setup. No explicit custom UI text for permissions is provided; SDK and browser dialogs are used.
 - Notification permission: **Not implemented**; no browser push permission flow.
 - Twilio recording is answer-started and recording metadata is served with auth.
@@ -967,7 +963,7 @@ Every router page file appears above.
 4. What happens to in-flight calls when an agent's account is deactivated or disconnected?
 5. Is the “Team Workspace” splash required, and should it be shown only first launch or every launch?
 6. Should the app support workspace/team selection, or remain single-workspace?
-7. Are browser push notifications required in addition to in-app Socket.IO notifications?
+7. Are browser push notifications required in addition to in-app notifications?
 8. What recording consent notice and retention policy should be displayed to callers/agents?
 9. Are 404/403/500 and expired-link states part of the design system?
 10. Are “Add member”, “Invite more”, projects, hours, upgrade, calendar, and recent videos intended, or were they only mockups?
@@ -981,7 +977,6 @@ Every router page file appears above.
 
 - `README.md`
 - `package.json`
-- `server.ts`
 - `next.config.ts`
 - `eslint.config.mjs`
 - `app/layout.tsx`
@@ -997,7 +992,7 @@ Every router page file appears above.
 - Notifications: `notifications/page.tsx`, `notifications/notification-inbox.tsx`
 - Profile: `profile/page.tsx`
 - Components: `realtime-provider.tsx`, `notification-center.tsx`, `voice-call-widget.tsx`, `phone-number-input.tsx`, `click-to-call-button.tsx`, `toast-provider.tsx`, `use-toast-state.ts`
-- Lib: `toast.ts`, `auth/session.ts`, `calls/access.ts`, `calls/availability.ts`, `calls/constants.ts`, `calls/serialize.ts`, `calls/validation.ts`, `calls/twilio-status.ts`, `calls/twilio-webhook.ts`, `calls/providers/index.ts`, `calls/providers/mock.ts`, `calls/providers/twilio.ts`, `calls/providers/types.ts`, `customers/access.ts`, `customers/client.ts`, `customers/validation.ts`, `phone/normalize.ts`, `realtime/contracts.ts`, `realtime/server.ts`, `realtime/availability.ts`, `notifications/service.ts`, `db/connect.ts`
+- Lib: `toast.ts`, `auth/session.ts`, `calls/access.ts`, `calls/availability.ts`, `calls/constants.ts`, `calls/serialize.ts`, `calls/validation.ts`, `calls/twilio-status.ts`, `calls/twilio-webhook.ts`, `calls/providers/index.ts`, `calls/providers/mock.ts`, `calls/providers/twilio.ts`, `calls/providers/types.ts`, `customers/access.ts`, `customers/client.ts`, `customers/validation.ts`, `phone/normalize.ts`, `realtime/contracts.ts`, `realtime/client.ts`, `realtime/availability.ts`, `notifications/service.ts`, `db/connect.ts`
 - Models: all 9 model files
 - API: all 43 route files under `app/api/`
 

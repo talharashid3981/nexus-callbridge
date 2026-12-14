@@ -24,7 +24,7 @@ interface NotificationsResponse {
 
 export default function NotificationCenter() {
   const router = useRouter();
-  const { socket, isConnected } = useRealtime();
+  const { updates, isReady } = useRealtime();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -59,18 +59,18 @@ export default function NotificationCenter() {
     const controller = new AbortController();
     void Promise.resolve().then(() => loadNotifications(controller.signal));
     return () => controller.abort();
-  }, [isConnected, loadNotifications]);
+  }, [isReady, loadNotifications]);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!updates) return;
     function onNotification() {
       void loadNotifications();
     }
-    socket.on("notification", onNotification);
+    updates.on("notification", onNotification);
     return () => {
-      socket.off("notification", onNotification);
+      updates.off("notification", onNotification);
     };
-  }, [loadNotifications, socket]);
+  }, [loadNotifications, updates]);
 
   useEffect(() => {
     function onNotificationsChanged() {

@@ -2,7 +2,6 @@
 
 import { Phone } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useRealtime } from "@/components/realtime-provider";
 import { toast } from "@/lib/toast";
 
 export default function ClickToCallButton({
@@ -16,7 +15,6 @@ export default function ClickToCallButton({
   disabled?: boolean;
   label?: string;
 }) {
-  const { socket } = useRealtime();
   const [availabilityStatus, setAvailabilityStatus] = useState("Offline");
 
   useEffect(() => {
@@ -51,28 +49,14 @@ export default function ClickToCallButton({
       const status = (event as CustomEvent<{ status?: string }>).detail?.status;
       if (status) setAvailabilityStatus(status);
     }
-    function onAgentState(event: {
-      availabilityStatus: string;
-      isOnline: boolean;
-    }) {
-      setAvailabilityStatus(
-        event.availabilityStatus === "On Call"
-          ? "On Call"
-          : event.isOnline
-            ? event.availabilityStatus
-            : "Offline",
-      );
-    }
     window.addEventListener("nexus:agent-availability", onAvailability);
     window.addEventListener("nexus:availability-updated", onAvailability);
-    socket?.on("agent:state", onAgentState);
     return () => {
       controller.abort();
       window.removeEventListener("nexus:agent-availability", onAvailability);
       window.removeEventListener("nexus:availability-updated", onAvailability);
-      socket?.off("agent:state", onAgentState);
     };
-  }, [socket]);
+  }, []);
 
   function startCall() {
     window.dispatchEvent(

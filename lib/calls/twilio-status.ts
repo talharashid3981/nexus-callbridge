@@ -4,7 +4,6 @@ import {
 } from "@/lib/calls/constants";
 import { releaseAgentAfterCall } from "@/lib/calls/availability";
 import { notifyCallLifecycle } from "@/lib/notifications/service";
-import { publishCallState } from "@/lib/realtime/server";
 import CallRecording, {
   type CallRecordingStatus,
 } from "@/models/CallRecording";
@@ -134,16 +133,7 @@ export async function updateTwilioCallStatus(
   if (updated && isTerminal(updated.status)) {
     await releaseAgentAfterCall(updated._id, updated.agentId);
   }
-  if (updated) {
-    await notifyCallLifecycle(updated);
-    publishCallState({
-      callId: updated._id.toString(),
-      customerId: updated.customerId?.toString() ?? null,
-      agentId: updated.agentId?.toString() ?? null,
-      direction: updated.direction,
-      status: updated.status,
-    });
-  }
+  if (updated) await notifyCallLifecycle(updated);
   return updated ?? call;
 }
 

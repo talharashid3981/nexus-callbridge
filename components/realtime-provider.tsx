@@ -10,19 +10,15 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { io, type Socket } from "socket.io-client";
 import { toast } from "@/lib/toast";
-import type {
-  ClientToServerEvents,
-  RealtimeNotification,
-  ServerToClientEvents,
-} from "@/lib/realtime/contracts";
+import type { RealtimeNotification } from "@/lib/realtime/contracts";
+import { PollingRealtimeClient } from "@/lib/realtime/client";
 
-type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+const REALTIME_POLL_INTERVAL_MS = 15_000;
 
 interface RealtimeContextValue {
-  socket: RealtimeSocket | null;
-  isConnected: boolean;
+  updates: PollingRealtimeClient | null;
+  isReady: boolean;
 }
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
@@ -41,11 +37,12 @@ export default function RealtimeProvider({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [socket, setSocket] = useState<RealtimeSocket | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
+  const [updates] = useState(() => new PollingRealtimeClient());
+  const [isReady, setIsReady] = useState(false);
   const [notifications, setNotifications] = useState<RealtimeNotification[]>([]);
   const seenNotificationIds = useRef(new Set<string>());
   const realtimeIssueNotified = useRef(false);
+  const notificationSnapshotLoaded = useRef(false);
 
   async function openNotification(notification: RealtimeNotification) {
     try {
@@ -77,41 +74,12 @@ export default function RealtimeProvider({
   }
 
   useEffect(() => {
-    const connection = io({
-      autoConnect: false,
-      withCredentials: true,
-      reconnection: true,
-      reconnectionDelay: 500,
-      reconnectionDelayMax: 5_000,
-      timeout: 10_000,
-    });
-    let intentionalDisconnect = false;
+    const controller = new AbortController();
+    let active = true;
+    let polling = false;
+    let presenceErrorNotified = false;
 
-    function onConnect() {
-      setSocket(connection);
-      setIsConnected(true);
-      if (realtimeIssueNotified.current) {
-        toast.success("Live updates have reconnected.");
-        realtimeIssueNotified.current = false;
-      }
-      window.dispatchEvent(new Event("nexus:realtime-connected"));
-    }
-    function onDisconnect() {
-      if (intentionalDisconnect) return;
-      setIsConnected(false);
-      if (!realtimeIssueNotified.current) {
-        toast.warning("Live updates disconnected. Reconnecting…");
-        realtimeIssueNotified.current = true;
-      }
-    }
-    function onConnectError() {
-      setSocket(connection);
-      if (!realtimeIssueNotified.current) {
-        toast.warning("Live updates are unavailable. Reconnecting…");
-        realtimeIssueNotified.current = true;
-      }
-    }
-    function onNotification(notification: RealtimeNotification) {
+    function showNotification(notification: RealtimeNotification) {
       if (seenNotificationIds.current.has(notification.id)) return;
       seenNotificationIds.current.add(notification.id);
       if (seenNotificationIds.current.size > 200) {
@@ -119,130 +87,142 @@ export default function RealtimeProvider({
         if (oldestId) seenNotificationIds.current.delete(oldestId);
       }
       setNotifications((current) => [...current, notification].slice(-3));
+      updates?.notifyNotification(notification);
     }
 
-    connection.on("connect", onConnect);
-    connection.on("disconnect", onDisconnect);
-    connection.on("connect_error", onConnectError);
-    connection.on("notification", onNotification);
-    connection.connect();
-
-    function onSignOut() {
-      intentionalDisconnect = true;
-      connection.disconnect();
-      setIsConnected(false);
-    }
-    window.addEventListener("nexus:voice-signout", onSignOut);
-
-    return () => {
-      intentionalDisconnect = true;
-      window.removeEventListener("nexus:voice-signout", onSignOut);
-      connection.off("connect", onConnect);
-      connection.off("disconnect", onDisconnect);
-      connection.off("connect_error", onConnectError);
-      connection.off("notification", onNotification);
-      connection.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    let heartbeat: number | undefined;
-    let presenceErrorNotified = false;
-
-    async function synchronizeAgentPresence() {
+    async function poll() {
+      if (polling || !active) return;
+      polling = true;
       try {
-        const response = await fetch("/api/users/me/presence", {
-          method: "POST",
+        const authResponse = await fetch("/api/auth/me", {
           cache: "no-store",
           credentials: "same-origin",
           signal: controller.signal,
         });
-        const result: {
+        if (authResponse.status === 401) {
+          setIsReady(false);
+          notificationSnapshotLoaded.current = false;
+          seenNotificationIds.current.clear();
+          return;
+        }
+        const authResult: {
           message?: string;
-          user?: {
-            availabilityStatus: string;
-            isOnline: boolean;
-          };
-        } = await response.json();
-        if (!response.ok || !result.user) {
-          throw new Error(result.message || "Agent presence could not be updated.");
+          user?: { id: string; role: string };
+        } = await authResponse.json();
+        if (!authResponse.ok || !authResult.user) {
+          throw new Error(authResult.message || "Your session could not be verified.");
         }
         if (!active) return;
-        presenceErrorNotified = false;
-        window.dispatchEvent(
-          new CustomEvent("nexus:agent-availability", {
-            detail: {
-              status: result.user.availabilityStatus,
-              isOnline: result.user.isOnline,
-            },
-          }),
+        setIsReady(true);
+        updates?.notifyPoll();
+
+        if (authResult.user.role === "agent") {
+          const presenceResponse = await fetch("/api/users/me/presence", {
+            method: "POST",
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: controller.signal,
+          });
+          const presenceResult: {
+            message?: string;
+            user?: {
+              availabilityStatus: string;
+              isOnline: boolean;
+              availabilityUpdatedAt: string;
+            };
+          } = await presenceResponse.json();
+          if (!presenceResponse.ok || !presenceResult.user) {
+            throw new Error(
+              presenceResult.message || "Agent presence could not be updated.",
+            );
+          }
+          window.dispatchEvent(
+            new CustomEvent("nexus:agent-availability", {
+              detail: {
+                status: presenceResult.user.availabilityStatus,
+                isOnline: presenceResult.user.isOnline,
+                availabilityUpdatedAt: presenceResult.user.availabilityUpdatedAt,
+              },
+            }),
+          );
+        }
+
+        const notificationResponse = await fetch(
+          "/api/notifications?limit=50&page=1",
+          {
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: controller.signal,
+          },
         );
+        const notificationResult: {
+          message?: string;
+          notifications?: RealtimeNotification[];
+        } = await notificationResponse.json();
+        if (!notificationResponse.ok || !notificationResult.notifications) {
+          throw new Error(
+            notificationResult.message || "Notifications could not be synchronized.",
+          );
+        }
+        if (!active) return;
+        const newNotifications = notificationResult.notifications.filter(
+          (notification) => !seenNotificationIds.current.has(notification.id),
+        );
+        if (!notificationSnapshotLoaded.current) {
+          notificationResult.notifications.forEach((notification) => {
+            seenNotificationIds.current.add(notification.id);
+          });
+          notificationSnapshotLoaded.current = true;
+        } else if (newNotifications.length) {
+          for (const notification of newNotifications.reverse()) {
+            showNotification(notification);
+          }
+          window.dispatchEvent(new Event("nexus:notifications-changed"));
+        }
+        presenceErrorNotified = false;
+        realtimeIssueNotified.current = false;
       } catch (error) {
         if (!active || controller.signal.aborted) return;
-        console.error("Could not synchronize agent presence", error);
-        if (!presenceErrorNotified) {
-          toast.error("Your online status could not be synchronized.");
-          presenceErrorNotified = true;
+        console.error("Could not poll workspace updates", error);
+        if (!realtimeIssueNotified.current) {
+          toast.warning("Workspace updates are temporarily unavailable.");
+          realtimeIssueNotified.current = true;
         }
-        window.dispatchEvent(
-          new CustomEvent("nexus:agent-availability", {
-            detail: { status: "Offline", isOnline: false },
-          }),
-        );
+        if (presenceErrorNotified) setIsReady(false);
+        presenceErrorNotified = true;
+      } finally {
+        polling = false;
       }
     }
 
-    async function startAgentHeartbeat() {
-      try {
-        const response = await fetch("/api/auth/me", {
-          cache: "no-store",
-          credentials: "same-origin",
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const result: { user?: { role: string } } = await response.json();
-        if (!active || result.user?.role !== "agent") return;
-
-        await synchronizeAgentPresence();
-        heartbeat = window.setInterval(
-          () => void synchronizeAgentPresence(),
-          20_000,
-        );
-        function onVisibilityChange() {
-          if (document.visibilityState === "visible") {
-            void synchronizeAgentPresence();
-          }
-        }
-        document.addEventListener("visibilitychange", onVisibilityChange);
-        controller.signal.addEventListener(
-          "abort",
-          () => document.removeEventListener("visibilitychange", onVisibilityChange),
-          { once: true },
-        );
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Could not start agent presence heartbeat", error);
-          if (!presenceErrorNotified) {
-            toast.error("Your online status could not be synchronized.");
-            presenceErrorNotified = true;
-          }
-        }
-      }
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") void poll();
+    }
+    function onSignOut() {
+      setIsReady(false);
+      notificationSnapshotLoaded.current = false;
+      seenNotificationIds.current.clear();
     }
 
-    void startAgentHeartbeat();
+    void poll();
+    const interval = window.setInterval(
+      () => void poll(),
+      REALTIME_POLL_INTERVAL_MS,
+    );
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("nexus:voice-signout", onSignOut);
     return () => {
       active = false;
       controller.abort();
-      if (heartbeat !== undefined) window.clearInterval(heartbeat);
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("nexus:voice-signout", onSignOut);
     };
-  }, []);
+  }, [router, updates]);
 
   const contextValue = useMemo(
-    () => ({ socket, isConnected }),
-    [isConnected, socket],
+    () => ({ updates, isReady }),
+    [isReady, updates],
   );
 
   return (

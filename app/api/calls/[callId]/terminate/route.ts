@@ -4,7 +4,6 @@ import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { releaseAgentAfterCall } from "@/lib/calls/availability";
 import { notifyCallLifecycle } from "@/lib/notifications/service";
-import { publishCallState } from "@/lib/realtime/server";
 import { getVoiceProvider } from "@/lib/calls/providers";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import Call from "@/models/Call";
@@ -75,13 +74,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     await releaseAgentAfterCall(updated._id, updated.agentId);
     await notifyCallLifecycle(updated);
-    publishCallState({
-      callId: updated._id.toString(),
-      customerId: updated.customerId?.toString() ?? null,
-      agentId: updated.agentId?.toString() ?? null,
-      direction: updated.direction,
-      status: updated.status,
-    });
     return NextResponse.json({
       message: "Call canceled",
       callId: updated._id.toString(),
@@ -129,16 +121,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     { new: true },
   );
   if (updated) await releaseAgentAfterCall(updated._id, updated.agentId);
-  if (updated) {
-    await notifyCallLifecycle(updated);
-    publishCallState({
-      callId: updated._id.toString(),
-      customerId: updated.customerId?.toString() ?? null,
-      agentId: updated.agentId?.toString() ?? null,
-      direction: updated.direction,
-      status: updated.status,
-    });
-  }
+  if (updated) await notifyCallLifecycle(updated);
   return NextResponse.json({
     message: "Call ended",
     callId: call._id.toString(),

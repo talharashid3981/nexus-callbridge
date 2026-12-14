@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
 import AgentActivity from "@/models/AgentActivity";
-import { isAgentOnline, publishAgentState } from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import {
   type AgentAvailabilityStatus,
 } from "@/models/User";
@@ -126,12 +126,6 @@ export async function PATCH(request: NextRequest) {
     });
     user.availabilityStatus = updatedUser.availabilityStatus;
     user.availabilityUpdatedAt = updatedUser.availabilityUpdatedAt;
-    publishAgentState(
-      updatedUser._id.toString(),
-      updatedUser.availabilityStatus ?? "Offline",
-      isAgentOnline(updatedUser.realtimeLastSeenAt),
-      updatedUser.availabilityUpdatedAt ?? updatedUser.updatedAt,
-    );
   }
 
   return NextResponse.json({

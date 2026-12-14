@@ -398,7 +398,7 @@ function CallManagementContent({
   view: CallView;
   initialCustomerId: string;
 }) {
-  const { socket } = useRealtime();
+  const { updates } = useRealtime();
   const router = useRouter();
   const pathname = usePathname();
   const callId = view === "detail" ? pathname.split("/").filter(Boolean).at(-1) ?? "" : "";
@@ -529,14 +529,12 @@ function CallManagementContent({
     }
     void loadCalls();
     const refresh = () => void loadCalls(true);
-    socket?.on("call:updated", refresh);
-    socket?.on("connect", refresh);
+    updates?.on("poll", refresh);
     return () => {
       controller.abort();
-      socket?.off("call:updated", refresh);
-      socket?.off("connect", refresh);
+      updates?.off("poll", refresh);
     };
-  }, [filters, page, setLoadError, socket, view]);
+  }, [filters, page, setLoadError, updates, view]);
 
   useEffect(() => {
     if (view !== "detail") return;
@@ -579,14 +577,12 @@ function CallManagementContent({
       if (!event || event.callId === callId) void loadCall(true);
     };
     const refreshOnConnect = () => refresh();
-    socket?.on("call:updated", refresh);
-    socket?.on("connect", refreshOnConnect);
+    updates?.on("poll", refreshOnConnect);
     return () => {
       controller.abort();
-      socket?.off("call:updated", refresh);
-      socket?.off("connect", refreshOnConnect);
+      updates?.off("poll", refreshOnConnect);
     };
-  }, [callId, setLoadError, socket, view]);
+  }, [callId, setLoadError, updates, view]);
 
   async function logout() {
     setLogoutPending(true);

@@ -4,7 +4,7 @@ import { connectToDatabase } from "@/lib/db/connect";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import { serializeCalls } from "@/lib/calls/serialize";
 import { getEffectiveAgentAvailabilityStatus } from "@/lib/realtime/availability";
-import { isAgentOnline } from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import AgentActivity from "@/models/AgentActivity";
 import Call from "@/models/Call";
 import User from "@/models/User";

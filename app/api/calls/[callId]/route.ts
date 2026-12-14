@@ -3,7 +3,6 @@ import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import { findAccessibleCall } from "@/lib/calls/access";
-import { publishCallState } from "@/lib/realtime/server";
 import { serializeCalls } from "@/lib/calls/serialize";
 import { callInteractionUpdateSchema } from "@/lib/calls/validation";
 import Call from "@/models/Call";
@@ -125,14 +124,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       { status: 409 },
     );
   }
-
-  publishCallState({
-    callId: call._id.toString(),
-    customerId: call.customerId?.toString() ?? null,
-    agentId: call.agentId?.toString() ?? null,
-    direction: call.direction,
-    status: call.status,
-  });
 
   return NextResponse.json({
     message: "Call interaction updated",

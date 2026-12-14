@@ -2,7 +2,6 @@ import mongoose, { type QueryFilter } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
-import { publishCallState } from "@/lib/realtime/server";
 import { findAccessibleCustomer } from "@/lib/customers/access";
 import { manualCallSchema, callListQuerySchema } from "@/lib/calls/validation";
 import { getCallOutcomeFromStatus } from "@/lib/calls/constants";
@@ -291,13 +290,6 @@ export async function POST(request: NextRequest) {
     source: "manual",
   });
 
-  publishCallState({
-    callId: call._id.toString(),
-    customerId: call.customerId?.toString() ?? null,
-    agentId: call.agentId?.toString() ?? null,
-    direction: call.direction,
-    status: call.status,
-  });
   await notifyCallLifecycle(call);
 
   return NextResponse.json(

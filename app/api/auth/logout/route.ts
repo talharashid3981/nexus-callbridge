@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import { notifyAgentOffline } from "@/lib/notifications/service";
-import {
-  isAgentOnline,
-  publishAgentState,
-} from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import AgentActivity from "@/models/AgentActivity";
 import Call from "@/models/Call";
 import User from "@/models/User";
@@ -66,12 +63,6 @@ export async function POST(request: NextRequest) {
             newValue: status,
           });
         }
-        publishAgentState(
-          agent._id.toString(),
-          status,
-          false,
-          agent.availabilityUpdatedAt ?? now,
-        );
         if (wasOnline && previousStatus !== "Offline") {
           await notifyAgentOffline(agent._id, agent.name, now);
         }

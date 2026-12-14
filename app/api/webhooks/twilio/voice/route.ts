@@ -2,7 +2,6 @@ import { twiml } from "twilio";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db/connect";
 import { reserveAgentForCall } from "@/lib/calls/availability";
-import { publishCallState } from "@/lib/realtime/server";
 import {
   notifyCallLifecycle,
   notifyCustomerAssigned,
@@ -247,13 +246,6 @@ async function handleIncomingCall(
             `customer-assignment:${customer._id}:${agent._id}:${call._id}`,
           );
         }
-        publishCallState({
-          callId: call._id.toString(),
-          customerId: customer._id.toString(),
-          agentId: agent._id.toString(),
-          direction: "Incoming",
-          status: call.status,
-        });
       } else {
         call.status = "Missed";
         call.callOutcome = "No Answer";
@@ -262,13 +254,6 @@ async function handleIncomingCall(
         call.failureReason = "No agents were available to answer.";
         await call.save();
         await notifyCallLifecycle(call);
-        publishCallState({
-          callId: call._id.toString(),
-          customerId: customer._id.toString(),
-          agentId: null,
-          direction: "Incoming",
-          status: call.status,
-        });
       }
     } else {
       const current = await Call.findById(call._id);

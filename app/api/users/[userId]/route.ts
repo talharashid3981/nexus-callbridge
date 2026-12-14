@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
 import AgentActivity from "@/models/AgentActivity";
-import { isAgentOnline } from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import { getEffectiveAgentAvailabilityStatus } from "@/lib/realtime/availability";
 import User from "@/models/User";
 

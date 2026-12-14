@@ -395,7 +395,7 @@ function CallsTrendChart({
 }
 
 export default function AgentDashboard({ user }: AgentDashboardProps) {
-  const { socket } = useRealtime();
+  const { updates } = useRealtime();
   const router = useRouter();
   const pathname = usePathname();
   const isProfilePage = pathname === "/dashboard/profile";
@@ -466,30 +466,6 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [openAvailabilityMenuId]);
-
-  useEffect(() => {
-    if (!socket) return;
-    function onAgentState(event: {
-      agentId: string;
-      availabilityStatus: DashboardUser["availabilityStatus"];
-      isOnline: boolean;
-      availabilityUpdatedAt: string;
-    }) {
-      if (event.agentId !== user.id) return;
-      setAvailabilityStatus(event.availabilityStatus);
-      setAvailabilityUpdatedAt(event.availabilityUpdatedAt);
-      setIsOnline(event.isOnline);
-      window.dispatchEvent(
-        new CustomEvent("nexus:agent-availability", {
-          detail: { status: event.availabilityStatus, isOnline: event.isOnline },
-        }),
-      );
-    }
-    socket.on("agent:state", onAgentState);
-    return () => {
-      socket.off("agent:state", onAgentState);
-    };
-  }, [socket, user.id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -676,13 +652,11 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
         setDashboardRetry((retry) => retry + 1);
       }
     };
-    socket?.on("call:updated", refreshCalls);
-    socket?.on("connect", refreshCalls);
+    updates?.on("poll", refreshCalls);
     return () => {
-      socket?.off("call:updated", refreshCalls);
-      socket?.off("connect", refreshCalls);
+      updates?.off("poll", refreshCalls);
     };
-  }, [socket, user.id]);
+  }, [updates, user.id]);
 
   const hasAnsweredCall =
     dashboardData?.calls.some(

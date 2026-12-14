@@ -3,11 +3,7 @@ import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
-import {
-  disconnectRealtimeUser,
-  isAgentOnline,
-  publishAgentState,
-} from "@/lib/realtime/server";
+import { isAgentOnline } from "@/lib/realtime/availability";
 import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
 
@@ -174,18 +170,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       newValue: targetUser.availabilityStatus,
     });
   }
-  if (targetUser.role === "agent") {
-    if (!targetUser.isActive) {
-      disconnectRealtimeUser(targetUser._id.toString());
-    }
-    publishAgentState(
-      targetUser._id.toString(),
-      targetUser.availabilityStatus ?? "Offline",
-      targetUser.isActive && isAgentOnline(targetUser.realtimeLastSeenAt),
-      targetUser.availabilityUpdatedAt ?? targetUser.updatedAt ?? new Date(),
-    );
-  }
-
   return NextResponse.json({
     user: {
       id: targetUser._id.toString(),
