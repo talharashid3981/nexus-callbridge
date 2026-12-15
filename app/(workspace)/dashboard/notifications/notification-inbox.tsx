@@ -6,6 +6,8 @@ import {
   Bell,
   Check,
   CheckCheck,
+  Plus,
+  X,
 } from "lucide-react";
 import { useRealtime } from "@/components/realtime-provider";
 import { useToastState } from "@/components/use-toast-state";
@@ -54,6 +56,22 @@ export default function NotificationInbox({
   );
   const [href, setHref] = useState("");
   const [isSendingAlert, setIsSendingAlert] = useState(false);
+  const [alertPanelOpen, setAlertPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!alertPanelOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setAlertPanelOpen(false);
+      window.requestAnimationFrame(() =>
+        document.getElementById("send-alert-button")?.focus(),
+      );
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [alertPanelOpen]);
 
   const loadNotifications = useCallback(
     async (signal?: AbortSignal) => {
@@ -239,20 +257,40 @@ export default function NotificationInbox({
     <div className="space-y-5">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-[-0.04em]">Notifications</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
+            Notifications
+          </h1>
+          <p className="mt-1 text-[13px] leading-[1.5] text-muted">
             {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {user.role === "supervisor" && (
+            <button
+              aria-controls="send-alert-panel"
+              aria-expanded={alertPanelOpen}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              id="send-alert-button"
+              onClick={() => {
+                setAlertPanelOpen(true);
+                window.requestAnimationFrame(() =>
+                  document.getElementById("alert-title")?.focus(),
+                );
+              }}
+              type="button"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Send alert
+            </button>
+          )}
           <div
             aria-label="Notification filter"
-            className="inline-flex rounded-lg border border-border bg-surface-soft p-1"
+            className="inline-flex rounded-[12px] border border-border bg-surface-soft p-1"
             role="group"
           >
             <button
               aria-pressed={filter === "all"}
-              className={`min-h-9 rounded-md px-4 text-sm font-medium transition-colors ${
+              className={`h-10 rounded-[10px] px-4 font-sans text-[14px] font-medium transition-colors ${
                 filter === "all"
                   ? "bg-surface text-ink shadow-[0_1px_3px_rgba(7,21,15,0.12)]"
                   : "text-muted hover:text-ink"
@@ -267,7 +305,7 @@ export default function NotificationInbox({
             </button>
             <button
               aria-pressed={filter === "unread"}
-              className={`min-h-9 rounded-md px-4 text-sm font-medium transition-colors ${
+              className={`h-10 rounded-[10px] px-4 font-sans text-[14px] font-medium transition-colors ${
                 filter === "unread"
                   ? "bg-surface text-ink shadow-[0_1px_3px_rgba(7,21,15,0.12)]"
                   : "text-muted hover:text-ink"
@@ -282,7 +320,7 @@ export default function NotificationInbox({
             </button>
           </div>
           <button
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-text transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={unreadCount === 0}
             onClick={() => void markAllRead()}
             type="button"
@@ -293,27 +331,51 @@ export default function NotificationInbox({
         </div>
       </header>
 
-      {user.role === "supervisor" && (
-        <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
-          <h2 className="text-base font-semibold">Send a system alert</h2>
-          <p className="mt-1 text-sm text-muted">
-            Share an important update with active workspace users.
-          </p>
-          <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={sendSystemAlert}>
-            <label className="text-sm font-medium">
+      {user.role === "supervisor" && alertPanelOpen && (
+        <aside
+          aria-label="Send a system alert"
+          className="fixed right-4 top-[82px] z-50 max-h-[calc(100vh-98px)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[14px] border border-border bg-surface p-5 shadow-[0_18px_40px_-18px_rgba(5,54,33,0.4)] sm:right-6 sm:p-6 lg:right-7"
+          id="send-alert-panel"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[16px] font-medium text-ink">
+                Send a system alert
+              </h2>
+              <p className="mt-1 text-[13px] leading-[1.5] text-muted">
+                Share an important update with active workspace users.
+              </p>
+            </div>
+            <button
+              aria-label="Close send alert panel"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-border bg-surface text-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              onClick={() => {
+                setAlertPanelOpen(false);
+                window.requestAnimationFrame(() =>
+                  document.getElementById("send-alert-button")?.focus(),
+                );
+              }}
+              type="button"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+          <form className="mt-5 grid gap-x-5 gap-y-[18px] sm:grid-cols-2" onSubmit={sendSystemAlert}>
+            <label className="text-[13px] font-medium text-text">
               Title
               <input
-                className="mt-1.5 min-h-10 w-full rounded-lg border border-border px-3 text-sm"
+                className="mt-[7px] h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                id="alert-title"
                 maxLength={120}
                 onChange={(event) => setTitle(event.target.value)}
                 required
                 value={title}
               />
             </label>
-            <label className="text-sm font-medium">
+            <label className="text-[13px] font-medium text-text">
               Audience
               <select
-                className="mt-1.5 min-h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+                className="mt-[7px] h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                 onChange={(event) =>
                   setAudience(
                     event.target.value as "all" | "agents" | "supervisors",
@@ -326,20 +388,20 @@ export default function NotificationInbox({
                 <option value="supervisors">Supervisors</option>
               </select>
             </label>
-            <label className="text-sm font-medium sm:col-span-2">
+            <label className="text-[13px] font-medium text-text sm:col-span-2">
               Message
               <textarea
-                className="mt-1.5 min-h-20 w-full rounded-lg border border-border px-3 py-2 text-sm"
+                className="mt-[7px] min-h-20 w-full rounded-[10px] border border-border-input bg-surface px-[14px] py-2 text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                 maxLength={1000}
                 onChange={(event) => setMessage(event.target.value)}
                 required
                 value={message}
               />
             </label>
-            <label className="text-sm font-medium sm:col-span-2">
+            <label className="text-[13px] font-medium text-text sm:col-span-2">
               Optional internal link
               <input
-                className="mt-1.5 min-h-10 w-full rounded-lg border border-border px-3 text-sm"
+                className="mt-[7px] h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                 onChange={(event) => setHref(event.target.value)}
                 placeholder="/dashboard"
                 value={href}
@@ -347,7 +409,7 @@ export default function NotificationInbox({
             </label>
             <div className="sm:col-span-2">
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-900 px-4 text-sm font-semibold text-surface hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={isSendingAlert}
                 type="submit"
               >
@@ -355,12 +417,12 @@ export default function NotificationInbox({
               </button>
             </div>
           </form>
-        </section>
+        </aside>
       )}
 
       <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
         {isLoading ? (
-          <p className="px-5 py-12 text-center text-sm text-muted">
+          <p className="px-5 py-12 text-center text-[13px] text-muted">
             Loading notifications…
           </p>
         ) : notifications.length ? (
@@ -376,7 +438,7 @@ export default function NotificationInbox({
                   key={notification.id}
                 >
                   <span
-                    className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl ${appearance.tone}`}
+                    className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${appearance.tone}`}
                   >
                     <Icon aria-hidden="true" className="h-5 w-5" />
                   </span>
@@ -388,10 +450,10 @@ export default function NotificationInbox({
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center justify-between gap-2">
                         <span
-                          className={`text-sm ${
+                          className={`text-[13px] ${
                             notification.readAt
                               ? "font-medium text-text"
-                              : "font-semibold text-ink"
+                              : "font-medium text-ink"
                           }`}
                         >
                           {notification.title}
@@ -403,11 +465,11 @@ export default function NotificationInbox({
                           {formatNotificationTime(notification.createdAt)}
                         </time>
                       </span>
-                      <span className="mt-1 block text-sm leading-6 text-text-2">
+                      <span className="mt-1 block text-[13px] leading-[1.5] text-text-2">
                         {notification.message}
                       </span>
                       {notification.href && (
-                        <span className="mt-2 block text-xs font-semibold text-text">
+                        <span className="mt-2 block text-xs font-medium text-text">
                           Open related item
                         </span>
                       )}
@@ -417,7 +479,7 @@ export default function NotificationInbox({
                     aria-label={
                       notification.readAt ? "Mark as unread" : "Mark as read"
                     }
-                    className="grid h-9 w-9 shrink-0 place-items-center self-center rounded-lg border border-border bg-surface text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                    className="grid h-10 w-10 shrink-0 place-items-center self-center rounded-[10px] border border-border bg-surface text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     onClick={() =>
                       void setReadState(notification, !notification.readAt)
                     }
@@ -437,7 +499,7 @@ export default function NotificationInbox({
             })}
           </ul>
         ) : error ? null : (
-          <p className="px-5 py-12 text-center text-sm text-muted">
+          <p className="px-5 py-12 text-center text-[13px] text-muted">
             {filter === "unread"
               ? "There are no unread notifications."
               : "No notifications yet."}
@@ -451,7 +513,7 @@ export default function NotificationInbox({
           </p>
           <div className="flex gap-2">
             <button
-              className="min-h-9 rounded-lg border border-border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               type="button"
@@ -459,7 +521,7 @@ export default function NotificationInbox({
               Previous
             </button>
             <button
-              className="min-h-9 rounded-lg border border-border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={page >= totalPages}
               onClick={() =>
                 setPage((current) => Math.min(totalPages, current + 1))

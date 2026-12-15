@@ -14,6 +14,9 @@ export async function POST(request: Request) {
   if (webhook.status === "invalid") {
     return NextResponse.json({ message: "Invalid Twilio signature" }, { status: 403 });
   }
+  if (webhook.status === "replay") {
+    return new Response(null, { status: 204 });
+  }
 
   await connectToDatabase();
   await updateTwilioCallStatus(webhook.parameters, "status");

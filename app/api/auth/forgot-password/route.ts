@@ -2,6 +2,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import {
+  clearAuthAttempt,
+  consumeAuthAttempt,
+} from "@/lib/security/rate-limit";
+import { getAppBaseUrl } from "@/lib/security/app-url";
 import PasswordResetToken from "@/models/PasswordResetToken";
 import User from "@/models/User";
 
@@ -24,6 +29,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "A valid email is required" }, { status: 400 });
   }
 
+  const rateLimit = await consumeAuthAttempt(
+    request,
+    "forgot-password",
+    parsed.data.email,
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { message: "Too many password-reset requests. Try again later." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      },
+    );
+  }
+
   if (
     !process.env.BREVO_API_KEY ||
     !process.env.BREVO_SENDER_EMAIL ||
@@ -35,14 +57,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let appBaseUrl: URL;
-
-  try {
-    appBaseUrl = new URL(process.env.APP_URL);
-    if (appBaseUrl.protocol !== "https:" && appBaseUrl.protocol !== "http:") {
-      throw new Error("APP_URL must use HTTP or HTTPS");
-    }
-  } catch {
+  const appBaseUrl = getAppBaseUrl();
+  if (!appBaseUrl) {
     return NextResponse.json(
       { message: "Password-reset email is not configured correctly" },
       { status: 500 },
@@ -107,6 +123,11 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
+    await clearAuthAttempt(
+      request,
+      "forgot-password",
+      parsed.data.email,
+    );
   } catch (error) {
     await PasswordResetToken.deleteOne({ _id: resetToken._id });
     console.error("Brevo password-reset delivery failed", error);

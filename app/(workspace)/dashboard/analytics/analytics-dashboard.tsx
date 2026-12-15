@@ -125,12 +125,12 @@ function MetricCard({
   detail: string;
 }) {
   return (
-    <article className="min-w-0 px-4 py-4 sm:px-5">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-2 text-2xl font-bold tracking-[-0.04em] font-display text-ink">
+    <article className="min-w-0 px-5 py-5 sm:px-[22px]">
+      <p className="text-[13px] font-medium text-text-2">{label}</p>
+      <p className="mt-2 text-[28px] font-medium leading-[1.2] tracking-[-0.04em] font-display text-ink">
         {value}
       </p>
-      <p className="mt-1 text-[11px] leading-5 text-muted">{detail}</p>
+      <p className="mt-1 text-[13px] leading-[1.5] text-muted">{detail}</p>
     </article>
   );
 }
@@ -170,7 +170,7 @@ function TrendChart({
               role="listitem"
               title={`${formatPeriod(trend.date)}: ${trend.totalCalls} calls (${trend.incomingCalls} incoming, ${trend.outgoingCalls} outgoing)`}
             >
-              <span className="text-[10px] font-medium text-muted">
+              <span className="text-[11px] font-medium text-muted">
                 {trend.totalCalls || ""}
               </span>
               <div className="flex h-[75%] w-full items-end justify-center">
@@ -179,7 +179,7 @@ function TrendChart({
                   style={{ height: `${height}%` }}
                 >
                   <span
-                    className="block shrink-0 bg-status-on-call-bg0"
+                    className="block shrink-0 bg-chart-incoming"
                     style={{ height: `${incomingHeight}%` }}
                   />
                   <span
@@ -188,7 +188,7 @@ function TrendChart({
                   />
                 </div>
               </div>
-              <span className="whitespace-nowrap text-[10px] text-muted">
+              <span className="whitespace-nowrap text-[11px] text-muted">
                 {formatBucketLabel(trend.date, interval)}
               </span>
             </div>
@@ -362,28 +362,28 @@ export default function AnalyticsDashboard({
       onSignOut={logout}
       user={user}
     >
-      <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+      <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-[-0.04em]">
+            <h1 className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
               {user.role === "supervisor"
                 ? "Team performance"
                 : "My call analytics"}
             </h1>
-            <p className="mt-2 text-sm leading-6 text-muted">
+            <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
               Your call performance over the selected reporting period.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div
               aria-label="Analytics reporting interval"
-              className="inline-flex rounded-lg border border-border bg-surface-soft p-1"
+              className="inline-flex rounded-[12px] border border-border bg-surface-soft p-1"
               role="group"
             >
               {intervalOptions.map((option) => (
                 <button
                   aria-pressed={interval === option.value}
-                  className={`min-h-9 rounded-md px-3 text-xs font-semibold transition-colors ${
+                  className={`h-10 rounded-[10px] px-3 font-sans text-[14px] font-medium transition-colors ${
                     interval === option.value
                       ? "bg-surface text-ink shadow-[0_1px_3px_rgba(7,21,15,0.12)]"
                       : "text-muted hover:text-ink"
@@ -401,7 +401,7 @@ export default function AnalyticsDashboard({
             </div>
             <button
               aria-label="Refresh analytics"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50"
               disabled={pending}
               onClick={() => setRefreshKey((value) => value + 1)}
               type="button"
@@ -418,12 +418,12 @@ export default function AnalyticsDashboard({
 
       {error ? (
         <div
-          className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-coral-soft bg-coral-soft p-4 text-sm text-status-missed-text sm:flex-row sm:items-center"
+          className="mt-5 flex flex-col justify-between gap-3 rounded-[14px] border border-coral-soft bg-coral-soft p-4 text-[13px] text-status-missed-text sm:flex-row sm:items-center"
           role="alert"
         >
           <p>{error}</p>
           <button
-            className="font-semibold underline underline-offset-2"
+            className="font-sans text-[14px] font-medium underline underline-offset-2"
             onClick={() => setRefreshKey((value) => value + 1)}
             type="button"
           >
@@ -434,7 +434,7 @@ export default function AnalyticsDashboard({
 
       {pending && !data ? (
         <div
-          className="mt-5 rounded-[14px] border border-border bg-surface p-8 text-center text-sm text-muted shadow-none"
+          className="mt-5 rounded-[14px] border border-border bg-surface p-8 text-center text-[13px] text-muted shadow-none"
           role="status"
         >
           Calculating analytics from call records…
@@ -454,23 +454,23 @@ export default function AnalyticsDashboard({
             )}
           </section>
 
-          <section className="mt-5 rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+          <section className="mt-5 rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                <h2 className="font-display text-[16px] font-medium text-ink">
                   Call trends
                 </h2>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                   {getPeriodDescription(data.interval)} · {formatPeriod(data.period.start)} –{" "}
                   {formatPeriod(data.period.end)}
                 </p>
               </div>
               <div
                 aria-label="Chart legend"
-                className="flex flex-wrap gap-4 text-xs text-muted"
+                className="flex flex-wrap gap-4 text-[13px] text-muted"
               >
                 <span className="inline-flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-status-on-call-bg0" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-chart-incoming" />
                   Incoming
                 </span>
                 <span className="inline-flex items-center gap-2">
@@ -482,11 +482,11 @@ export default function AnalyticsDashboard({
             {data.trends.length ? (
               <TrendChart interval={data.interval} trends={data.trends} />
             ) : (
-              <p className="mt-5 rounded-lg bg-surface-soft p-4 text-sm text-muted">
+              <p className="mt-5 rounded-[10px] bg-surface-soft p-4 text-[13px] text-muted">
                 No calls were recorded in this reporting period.
               </p>
             )}
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4 text-xs text-muted">
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4 text-[13px] text-muted">
               <span>{formatNumber(metrics.totalCalls)} total calls</span>
               <span>{formatNumber(metrics.answeredCalls)} answered</span>
               <span>{formatNumber(metrics.missedCalls)} missed</span>
@@ -494,34 +494,34 @@ export default function AnalyticsDashboard({
           </section>
 
           {user.role === "supervisor" ? (
-            <section className="mt-5 rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+            <section className="mt-5 rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
               <div>
-                <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                <h2 className="font-display text-[16px] font-medium text-ink">
                   Agent-wise performance
                 </h2>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                   Per-agent calls within the selected reporting period.
                 </p>
               </div>
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[900px] text-left text-sm">
-                  <thead>
+                <table className="w-full min-w-[900px] text-left text-[13px]">
+                  <thead className="bg-table-header">
                     <tr className="border-b border-border text-xs text-muted">
-                      <th className="pb-3 pr-4 font-medium">Agent</th>
-                      <th className="pb-3 pr-4 font-medium">Total</th>
-                      <th className="pb-3 pr-4 font-medium">Incoming</th>
-                      <th className="pb-3 pr-4 font-medium">Outgoing</th>
-                      <th className="pb-3 pr-4 font-medium">Answered</th>
-                      <th className="pb-3 pr-4 font-medium">Missed</th>
-                      <th className="pb-3 pr-4 font-medium">Talk time</th>
-                      <th className="pb-3 font-medium">Avg. duration</th>
+                      <th className="px-4 py-2.5 font-medium">Agent</th>
+                      <th className="px-3 py-2.5 font-medium">Total</th>
+                      <th className="px-3 py-2.5 font-medium">Incoming</th>
+                      <th className="px-3 py-2.5 font-medium">Outgoing</th>
+                      <th className="px-3 py-2.5 font-medium">Answered</th>
+                      <th className="px-3 py-2.5 font-medium">Missed</th>
+                      <th className="px-3 py-2.5 font-medium">Talk time</th>
+                      <th className="px-4 py-2.5 font-medium">Avg. duration</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-subtle">
                     {(data.agentPerformance ?? []).map((agent) => (
                       <tr key={agent.id}>
                         <td className="py-3 pr-4">
-                          <span className="font-semibold text-ink">
+                          <span className="font-medium text-ink">
                             {agent.name}
                           </span>
                           {!agent.isActive ? (
@@ -560,7 +560,7 @@ export default function AnalyticsDashboard({
                 </table>
               </div>
               {(data.agentPerformance ?? []).length === 0 ? (
-                <p className="mt-4 text-sm text-muted">
+                <p className="mt-4 text-[13px] text-muted">
                   No agents are registered yet.
                 </p>
               ) : null}

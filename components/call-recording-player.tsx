@@ -75,10 +75,10 @@ export default function CallRecordingPlayer({
 
   return (
     <div className="mt-3 max-w-md">
-      <p className="mb-1.5 text-[10px] font-medium text-text-2">
+      <p className="mb-1.5 text-[13px] font-medium text-text-2">
         {recordingLabel}
       </p>
-      <div className="flex items-center gap-2 rounded-[9px] border border-border bg-surface-soft/60 px-2 py-1.5">
+      <div className="flex items-center gap-2 rounded-[10px] border border-border bg-surface-soft/60 px-3 py-2">
         <button
           aria-label={
             available
@@ -87,7 +87,7 @@ export default function CallRecordingPlayer({
                 : "Play call recording"
               : recordingLabel
           }
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-900 text-surface transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-border-input disabled:text-muted"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-900 text-surface transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:bg-border-input disabled:text-muted"
           disabled={!available}
           onClick={() => void togglePlayback()}
           type="button"
@@ -121,7 +121,7 @@ export default function CallRecordingPlayer({
           />
         </div>
         <time
-          className="shrink-0 text-[9px] tabular-nums text-text-2"
+          className="shrink-0 text-xs tabular-nums text-text-2"
           aria-label={
             available
               ? `Recording position ${formatTime(currentTime)} of ${formatTime(duration)}`
@@ -165,7 +165,7 @@ export default function CallRecordingPlayer({
         />
       )}
       {playbackError && (
-        <p aria-live="polite" className="mt-1 text-[10px] text-status-missed-text">
+        <p aria-live="polite" className="mt-1 text-xs text-status-missed-text">
           {playbackError}
         </p>
       )}

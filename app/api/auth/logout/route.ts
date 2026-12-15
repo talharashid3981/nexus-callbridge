@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/auth/session";
+import {
+  deleteSessionForToken,
+  getAuthenticatedUser,
+} from "@/lib/auth/session";
 import { activeCallStatuses } from "@/lib/calls/constants";
 import { notifyAgentOffline } from "@/lib/notifications/service";
 import { isAgentOnline } from "@/lib/realtime/availability";
@@ -8,6 +11,7 @@ import Call from "@/models/Call";
 import User from "@/models/User";
 
 export async function POST(request: NextRequest) {
+  const sessionToken = request.cookies.get("cb_session")?.value;
   try {
     const user = await getAuthenticatedUser(request);
     if (user?.role === "agent") {
@@ -71,6 +75,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Could not synchronize agent presence during sign out", error);
   }
+
+  await deleteSessionForToken(sessionToken);
 
   const response = NextResponse.json({ message: "Logged out" });
 

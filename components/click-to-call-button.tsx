@@ -68,9 +68,9 @@ export default function ClickToCallButton({
 
   return (
     <button
-      className={`inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-2.5 text-[10px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-[15px] font-sans text-[14px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50 ${
         phoneKind === "primary"
-          ? "border-brand-900 bg-brand-900 text-white hover:bg-brand-700"
+          ? "border-brand-900 bg-brand-900 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700"
           : "border-border bg-surface text-text hover:bg-surface-soft"
       }`}
       disabled={disabled || availabilityStatus !== "Available"}
@@ -82,7 +82,7 @@ export default function ClickToCallButton({
           : "Set your status to Available before placing a call."
       }
     >
-      <Phone aria-hidden="true" className="h-3.5 w-3.5" />
+      <Phone aria-hidden="true" className="h-[18px] w-[18px]" />
       {label}
     </button>
   );

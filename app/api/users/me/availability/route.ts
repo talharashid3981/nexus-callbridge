@@ -1,7 +1,6 @@
-import { verify } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { connectToDatabase } from "@/lib/db/connect";
+import { getAuthenticatedUser } from "@/lib/auth/session";
 import AgentActivity from "@/models/AgentActivity";
 import { isAgentOnline } from "@/lib/realtime/availability";
 import {
@@ -16,42 +15,15 @@ const availabilitySchema = z
   .strict();
 
 export async function PATCH(request: NextRequest) {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
+  if (!process.env.JWT_SECRET) {
     return NextResponse.json(
       { message: "Authentication is not configured" },
       { status: 500 },
     );
   }
 
-  const token = request.cookies.get("cb_session")?.value;
-  if (!token) {
-    return NextResponse.json(
-      { message: "Authentication required" },
-      { status: 401 },
-    );
-  }
-
-  let userId: string;
-  try {
-    const payload = verify(token, secret, {
-      issuer: "nexus-callbridge",
-      audience: "nexus-callbridge",
-    });
-    if (typeof payload === "string" || typeof payload.sub !== "string") {
-      throw new Error("Invalid session subject");
-    }
-    userId = payload.sub;
-  } catch {
-    return NextResponse.json(
-      { message: "Authentication required" },
-      { status: 401 },
-    );
-  }
-
-  await connectToDatabase();
-  const user = await User.findById(userId);
-  if (!user?.isActive) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) {
     return NextResponse.json(
       { message: "Authentication required" },
       { status: 401 },

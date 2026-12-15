@@ -17,7 +17,7 @@ import {
   type LucideIcon,
   X,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import NotificationCenter from "@/components/notification-center";
 
 interface DashboardUser {
@@ -90,25 +90,25 @@ const navigation: NavigationItem[] = [
 
 function Brand() {
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-lg bg-brand-900"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-[12px] bg-brand-900 ring-1 ring-brand-900/10"
       >
         <Image
           alt=""
-          className="h-5 w-[18px] object-contain"
+          className="h-6 w-[22px] object-contain"
           data-app-preloader-target=""
           height={968}
           src="/logo.png"
           width={855}
         />
       </span>
-      <div className="min-w-0 whitespace-nowrap text-[14px] font-semibold leading-none tracking-[-0.03em] font-display">
-        <p className="inline text-ink">
+      <div className="min-w-0 whitespace-nowrap text-[15px] font-medium leading-[1.05] tracking-[-0.02em] font-display">
+        <p className="text-ink">
           Nexus
-        </p>{" "}
-        <p className="inline text-brand-700">
+        </p>
+        <p className="text-brand-700">
           CallBridge
         </p>
       </div>
@@ -127,6 +127,8 @@ export default function DashboardShell({
   const pathname = usePathname();
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileDrawerRef = useRef<HTMLElement>(null);
   const [sidebarTooltip, setSidebarTooltip] = useState<{
     label: string;
     top: number;
@@ -187,18 +189,57 @@ export default function DashboardShell({
   }
 
   useEffect(() => {
-    if (!mobileNavigationOpen) {
-      return;
+    if (!mobileNavigationOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const desktopMedia = window.matchMedia("(min-width: 1024px)");
+    const menuButton = mobileMenuButtonRef.current;
+    document.body.style.overflow = "hidden";
+
+    function closeOnDesktop(event: MediaQueryListEvent) {
+      if (event.matches) setMobileNavigationOpen(false);
     }
 
-    function closeOnEscape(event: KeyboardEvent) {
+    function handleKeyboard(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
         setMobileNavigationOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab" || !mobileDrawerRef.current) return;
+      const focusable = Array.from(
+        mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute("inert"));
+      if (!focusable.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    const focusFrame = window.requestAnimationFrame(() => {
+      mobileDrawerRef.current
+        ?.querySelector<HTMLButtonElement>('button[aria-label="Close navigation menu"]')
+        ?.focus();
+    });
+    desktopMedia.addEventListener("change", closeOnDesktop);
+    window.addEventListener("keydown", handleKeyboard);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      desktopMedia.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("keydown", handleKeyboard);
+      document.body.style.overflow = previousOverflow;
+      menuButton?.focus();
+    };
   }, [mobileNavigationOpen]);
 
   function renderNavigation(compact = false) {
@@ -231,12 +272,12 @@ export default function DashboardShell({
               }
               className={
                 compact
-                  ? `group relative mx-auto flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
+                  ? `group relative mx-auto flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
                       isActive
                         ? "bg-brand-100 text-brand-900"
                         : "text-text-2 hover:bg-brand-50 hover:text-ink"
                     }`
-                  : `relative flex min-h-[36px] items-center gap-2.5 rounded-[9px] px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
+                  : `relative flex h-10 items-center gap-2.5 rounded-[10px] px-[14px] font-sans text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
                         isActive
                           ? "bg-brand-100 text-brand-900 before:absolute before:-left-3 before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-brand-700"
                           : "text-text-2 hover:bg-brand-50 hover:text-ink"
@@ -287,8 +328,8 @@ export default function DashboardShell({
                   <span
                     className={
                       compact
-                        ? "absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-accent-coral px-1 text-[9px] font-semibold text-white"
-                        : "ml-auto grid h-[17px] min-w-[17px] place-items-center rounded-full bg-accent-coral px-1 text-[9px] font-semibold text-white"
+                        ? "absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-accent-coral px-1 text-xs font-medium text-white"
+                        : "ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-accent-coral px-1 text-xs font-medium text-white"
                     }
                   >
                     {notificationCount > 99 ? "99+" : notificationCount}
@@ -315,10 +356,10 @@ export default function DashboardShell({
         }`}
       >
         <div
-          className={`flex shrink-0 ${
+          className={`relative flex shrink-0 ${
             sidebarCollapsed
-              ? "relative items-center justify-center px-2"
-              : "items-center justify-between gap-2 px-4"
+              ? "items-center justify-center px-2"
+              : "items-center px-4"
           }`}
         >
           <Link
@@ -349,10 +390,10 @@ export default function DashboardShell({
             }}
           >
             {sidebarCollapsed ? (
-              <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-brand-900">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[12px] bg-brand-900 ring-1 ring-brand-900/10">
                 <Image
                   alt=""
-                  className="h-[21px] w-[19px] object-contain"
+                  className="h-6 w-[22px] object-contain"
                   data-app-preloader-target=""
                   height={968}
                   src="/logo.png"
@@ -373,11 +414,7 @@ export default function DashboardShell({
             }
             aria-expanded={!sidebarCollapsed}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-surface text-muted transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
-              sidebarCollapsed
-                ? "absolute -right-3 top-1/2 z-10 -translate-y-1/2"
-                : ""
-            }`}
+            className="absolute -right-3 top-1/2 z-10 grid h-7 w-7 shrink-0 -translate-y-1/2 place-items-center rounded-full border border-border bg-surface text-muted transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             onClick={() => {
               setSidebarTooltip(null);
               setSidebarCollapsed((collapsed) => !collapsed);
@@ -421,14 +458,14 @@ export default function DashboardShell({
 
         {sidebarCollapsed && sidebarTooltip && (
           <div
-            className="pointer-events-none fixed left-[80px] z-[70] flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface px-3 py-2 text-[12px] font-medium text-text shadow-[0_4px_14px_rgba(7,21,15,0.12)]"
+            className="pointer-events-none fixed left-[80px] z-[70] flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[12px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-text shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)]"
             id="collapsed-sidebar-tooltip"
             role="tooltip"
             style={{ top: sidebarTooltip.top }}
           >
             <span>{sidebarTooltip.label}</span>
             {sidebarTooltip.badge && (
-              <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent-coral px-1 text-[10px] font-semibold text-white">
+              <span className="grid h-6 min-w-6 place-items-center rounded-full bg-accent-coral px-1 text-xs font-medium text-white">
                 {sidebarTooltip.badge}
               </span>
             )}
@@ -451,7 +488,7 @@ export default function DashboardShell({
                     ? "collapsed-sidebar-tooltip"
                     : undefined
                 }
-                className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-900 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 text-[11px] font-medium text-brand-900 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 href="/dashboard/profile"
                 onBlur={() => setSidebarTooltip(null)}
                 onFocus={(event) => {
@@ -472,7 +509,7 @@ export default function DashboardShell({
                     ? "collapsed-sidebar-tooltip"
                     : undefined
                 }
-                className="grid h-9 w-9 place-items-center rounded-xl text-text-2 transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                className="grid h-10 w-10 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                 disabled={isSigningOut}
                 onClick={signOut}
                 onBlur={() => setSidebarTooltip(null)}
@@ -498,27 +535,27 @@ export default function DashboardShell({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 aria-label={`${user.name} profile`}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 href="/dashboard/profile"
               >
                 <span
                   aria-hidden="true"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-900"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-medium text-brand-900"
                 >
                   {userInitials}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[12px] font-semibold leading-4 text-ink">
+                  <span className="block truncate text-[13px] font-medium leading-5 text-ink">
                     {user.name}
                   </span>
-                  <span className="block truncate text-[10px] leading-4 text-muted">
+                  <span className="block truncate text-xs leading-4 text-muted">
                     {user.email}
                   </span>
                 </span>
               </Link>
               <button
                 aria-label={isSigningOut ? "Signing out" : "Sign out"}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-text-2 transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                 disabled={isSigningOut}
                 onClick={signOut}
                 type="button"
@@ -549,25 +586,28 @@ export default function DashboardShell({
         />
         <aside
           aria-label={`${user.role} navigation menu`}
-          className={`absolute inset-y-0 left-0 flex w-[min(18rem,calc(100vw-3rem))] flex-col border-r border-border bg-page shadow-[0_8px_24px_rgba(7,21,15,0.12)] transition-transform ${
+          className={`absolute inset-y-0 left-0 flex w-[min(18rem,calc(100vw-3rem))] flex-col border-r border-border bg-page shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)] transition-transform ${
             mobileNavigationOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           id="mobile-dashboard-navigation"
           inert={!mobileNavigationOpen}
+          ref={mobileDrawerRef}
+          role="dialog"
+          aria-modal="true"
         >
           <div className="flex items-center justify-between border-b border-border px-5 py-5">
             <Brand />
             <button
               aria-label="Close navigation menu"
-              className="rounded-lg p-2 text-text-2 hover:bg-brand-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="rounded-[10px] p-2 text-text-2 hover:bg-brand-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               onClick={() => setMobileNavigationOpen(false)}
               type="button"
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </button>
           </div>
-          <div className="px-3 py-5">
-            <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+            <p className="mb-3 px-3 text-[11px] font-medium text-muted">
               Workspace
             </p>
             {renderNavigation()}
@@ -575,17 +615,17 @@ export default function DashboardShell({
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-border px-4 py-4">
             <Link
               aria-label={`${user.name} profile`}
-              className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               href="/dashboard/profile"
             >
               <span
                 aria-hidden="true"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-900"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-medium text-brand-900"
               >
                 {userInitials}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">
+                <span className="block truncate text-[13px] font-medium">
                   {user.name}
                 </span>
                 <span className="block truncate text-xs text-muted">
@@ -595,7 +635,7 @@ export default function DashboardShell({
             </Link>
             <button
               aria-label={isSigningOut ? "Signing out" : "Sign out"}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-text-2 transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-text-2 transition-colors hover:bg-brand-50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
               disabled={isSigningOut}
               onClick={signOut}
               title={isSigningOut ? "Signing out..." : "Sign out"}
@@ -620,10 +660,11 @@ export default function DashboardShell({
               aria-label={
                 mobileNavigationOpen ? "Close navigation menu" : "Open navigation menu"
               }
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-text hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-border text-text hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 lg:hidden"
               onClick={() =>
                 setMobileNavigationOpen((isOpen) => !isOpen)
               }
+              ref={mobileMenuButtonRef}
               type="button"
             >
               {mobileNavigationOpen ? (
@@ -634,7 +675,7 @@ export default function DashboardShell({
             </button>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold sm:text-base">
+              <p className="truncate text-[14px] font-medium">
                 {currentPage}
               </p>
               <p className="hidden text-xs text-muted sm:block">

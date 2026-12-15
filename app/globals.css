@@ -7,6 +7,7 @@
   --color-surface-soft: #f0f3f1;
   --color-border: #e1e8e4;
   --color-border-input: #d5deda;
+  --color-table-header: #fafcfb;
   --color-ink: #07150f;
   --color-text: #1f2d26;
   --color-text-2: #425c4f;
@@ -21,6 +22,7 @@
   --color-accent-coral: #fa8069;
   --color-accent-orange: #f1a174;
   --color-coral-soft: #fde5dd;
+  --color-cream: #f7ecdd;
 
   --color-status-available-bg: #e6f7ef;
   --color-status-available-text: #0b7a53;
@@ -69,9 +71,12 @@ h3,
 h4,
 h5,
 h6,
-button,
 .font-display {
   font-family: var(--font-poppins), sans-serif;
+}
+
+button {
+  font-family: var(--font-inter), sans-serif;
 }
 
 input,

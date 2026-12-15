@@ -171,8 +171,8 @@ export default function PhoneNumberInput({
           isDialer
             ? "sr-only"
             : isCompact
-              ? "block text-[11px] font-semibold text-text"
-              : "block text-[13px] font-semibold text-text"
+              ? "block text-[13px] font-medium text-text"
+              : "block text-[13px] font-medium text-text"
         }`}
         htmlFor={id}
       >
@@ -194,10 +194,10 @@ export default function PhoneNumberInput({
             aria-label={`${label} country: ${selectedCountry?.name ?? activeCountry}`}
             className={`flex w-full min-w-0 items-center justify-center border text-left font-medium outline-none transition focus-visible:ring-2 disabled:cursor-not-allowed ${
               isDialer
-                ? "h-11 gap-1.5 rounded-[10px] border-border bg-surface px-2 text-sm text-text hover:bg-surface-soft focus-visible:border-brand-700 focus-visible:ring-brand-700/15 disabled:bg-surface-soft"
+                ? "h-11 gap-1.5 rounded-[10px] border-border-input bg-surface px-[14px] font-sans text-[14px] font-medium text-text hover:bg-surface-soft focus-visible:border-brand-700 focus-visible:ring-brand-700/15 disabled:bg-surface-soft"
                 : isCompact
-                  ? "h-10 gap-1.5 rounded-[10px] border-border-input bg-surface px-2 text-[11px] text-ink hover:bg-surface-soft focus:border-brand-700 focus-visible:ring-brand-700/15 disabled:bg-surface-soft"
-                  : "h-12 gap-2 rounded-[10px] border-border bg-surface px-2.5 text-sm text-ink hover:bg-surface-soft focus:border-brand-700 focus-visible:ring-brand-700/15 disabled:bg-surface-soft"
+                  ? "h-11 gap-2 rounded-[10px] border-border-input bg-surface px-[14px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft focus:border-brand-700 focus-visible:ring-brand-700/15 disabled:bg-surface-soft"
+                  : "h-11 gap-2 rounded-[10px] border-border-input bg-surface px-[14px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft focus:border-brand-700 focus-visible:ring-brand-700/15 disabled:bg-surface-soft"
             }`}
             disabled={disabled || keypadMode === "tone"}
             onClick={() => {
@@ -229,9 +229,9 @@ export default function PhoneNumberInput({
           </button>
           {countryOpen && (
             <div
-              className={`absolute left-0 z-[60] w-[min(304px,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-2 shadow-[0_8px_24px_rgba(7,21,15,0.12)] ${countryOpensUp ? "bottom-full mb-2" : "top-full mt-2"}`}
+              className={`absolute left-0 z-[60] w-[min(304px,calc(100vw-2rem))] rounded-[12px] border border-border bg-surface p-2 shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)] ${countryOpensUp ? "bottom-full mb-2" : "top-full mt-2"}`}
             >
-              <div className="flex h-11 items-center gap-2 rounded-lg border border-border px-3 focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/15">
+              <div className="flex h-11 items-center gap-2 rounded-[10px] border border-border-input px-[14px] focus-within:border-brand-700 focus-within:ring-2 focus-within:ring-brand-700/15">
                 <Search
                   aria-hidden="true"
                   className="h-4 w-4 shrink-0 text-muted"
@@ -239,7 +239,7 @@ export default function PhoneNumberInput({
                 <input
                   aria-label="Search country or calling code"
                   autoComplete="off"
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+                  className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted"
                   onChange={(event) => setCountrySearch(event.target.value)}
                   placeholder="Search country or code"
                   ref={searchRef}
@@ -255,7 +255,7 @@ export default function PhoneNumberInput({
                 {filteredCountries.map((item) => (
                   <button
                     aria-selected={item.code === activeCountry}
-                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-ink hover:bg-surface-soft focus-visible:bg-surface-soft focus-visible:outline-none"
+                    className="flex h-10 w-full items-center gap-2 rounded-[10px] px-[14px] text-left font-sans text-[14px] text-ink hover:bg-surface-soft focus-visible:bg-surface-soft focus-visible:outline-none"
                     key={item.code}
                     onClick={() => handleCountryChange(item.code)}
                     role="option"
@@ -280,7 +280,7 @@ export default function PhoneNumberInput({
                   </button>
                 ))}
                 {filteredCountries.length === 0 && (
-                  <p className="px-3 py-5 text-center text-sm text-muted">
+                  <p className="px-3 py-5 text-center text-[13px] text-muted">
                     No countries found.
                   </p>
                 )}
@@ -291,10 +291,10 @@ export default function PhoneNumberInput({
         <div
           className={`flex min-w-0 items-center border px-3 outline-none focus-within:ring-2 ${
             isDialer
-              ? "h-11 rounded-[10px] border-border bg-surface focus-within:border-brand-700 focus-within:ring-brand-700/15"
+              ? "h-11 rounded-[10px] border-border-input bg-surface focus-within:border-brand-700 focus-within:ring-brand-700/15"
               : isCompact
-                ? "h-10 rounded-[10px] border-border-input bg-surface focus-within:border-brand-700 focus-within:ring-brand-700/15 has-[:disabled]:bg-surface-soft"
-                : "h-12 rounded-[10px] border-border bg-surface focus-within:border-brand-700 focus-within:ring-brand-700/15 has-[:disabled]:bg-surface-soft"
+                ? "h-11 rounded-[10px] border-border-input bg-surface focus-within:border-brand-700 focus-within:ring-brand-700/15 has-[:disabled]:bg-surface-soft"
+                : "h-11 rounded-[10px] border-border-input bg-surface focus-within:border-brand-700 focus-within:ring-brand-700/15 has-[:disabled]:bg-surface-soft"
           }`}
         >
           <input
@@ -302,10 +302,10 @@ export default function PhoneNumberInput({
             autoComplete="tel"
             className={`h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed ${
               isDialer
-                ? "text-base font-medium tracking-wide text-text"
+                ? "text-[14px] font-medium tracking-wide text-text"
                 : isCompact
-                  ? "text-[12px] text-ink"
-                  : "text-sm text-ink"
+                  ? "text-[14px] text-ink"
+                  : "text-[14px] text-ink"
             }`}
             disabled={disabled}
             id={id}
@@ -320,7 +320,7 @@ export default function PhoneNumberInput({
           {isDialer && displayedNumber && keypadMode === "number" && (
             <button
               aria-label="Delete last digit"
-              className="ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-brand-100 hover:text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/30"
+              className="ml-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-muted transition hover:bg-brand-100 hover:text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/30"
               disabled={disabled}
               onClick={handleBackspace}
               type="button"
@@ -352,7 +352,7 @@ export default function PhoneNumberInput({
           ].map(([key, letters]) => (
             <button
               aria-label={letters ? `${key}, ${letters}` : key}
-              className={`flex flex-col items-center justify-center border border-border bg-surface-soft text-text transition hover:border-brand-700/30 hover:bg-brand-100 hover:text-brand-900 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 ${isDialer ? "h-11 rounded-[10px]" : "h-10 rounded-xl"}`}
+              className={`flex flex-col items-center justify-center border border-border bg-surface-soft text-text transition hover:border-brand-700/30 hover:bg-brand-100 hover:text-brand-900 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 ${isDialer ? "h-10 rounded-[10px]" : "h-10 rounded-[10px]"}`}
               disabled={
                 disabled ||
                 (keypadMode === "number" && !/^\d$/.test(key))
@@ -361,9 +361,9 @@ export default function PhoneNumberInput({
               onClick={() => handleKeypadPress(key)}
               type="button"
             >
-              <span className="text-base font-semibold leading-5">{key}</span>
+              <span className="font-sans text-[14px] font-medium leading-5">{key}</span>
               {letters && (
-                <span className="text-[8px] font-semibold leading-3 tracking-[0.14em] text-muted">
+                <span className="text-[11px] font-medium leading-3 tracking-[0.14em] text-muted">
                   {letters}
                 </span>
               )}

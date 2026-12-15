@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { deleteSessionsForUser } from "@/lib/auth/session";
+import {
+  clearAuthAttempt,
+  consumeAuthAttempt,
+} from "@/lib/security/rate-limit";
 import { connectToDatabase } from "@/lib/db/connect";
 import PasswordResetToken from "@/models/PasswordResetToken";
 import User from "@/models/User";
@@ -29,11 +34,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  await connectToDatabase();
-  const now = new Date();
   const tokenHash = createHash("sha256")
     .update(parsed.data.token)
     .digest("hex");
+  const rateLimit = await consumeAuthAttempt(
+    request,
+    "reset-password",
+    tokenHash,
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { message: "Too many password-reset attempts. Try again later." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      },
+    );
+  }
+
+  await connectToDatabase();
+  const now = new Date();
   const resetToken = await PasswordResetToken.findOne({
     tokenHash,
     usedAt: { $exists: false },
@@ -79,6 +101,8 @@ export async function POST(request: NextRequest) {
 
   user.passwordHash = passwordHash;
   await user.save();
+  await deleteSessionsForUser(user._id.toString());
+  await clearAuthAttempt(request, "reset-password", tokenHash);
 
   await PasswordResetToken.deleteMany({
     userId: user._id,

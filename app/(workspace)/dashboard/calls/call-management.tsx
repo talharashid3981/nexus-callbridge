@@ -12,8 +12,10 @@ import {
   PhoneCall,
   Plus,
   Search,
+  X,
 } from "lucide-react";
 import CallRecordingPlayer from "@/components/call-recording-player";
+import CallLogForm from "@/components/call-log-form";
 import { useRealtime } from "@/components/realtime-provider";
 import { useToastState } from "@/components/use-toast-state";
 import DashboardSessionPage, {
@@ -108,7 +110,8 @@ interface CallFilters {
 }
 
 const fieldClass =
-  "mt-1.5 block h-10 w-full rounded-[10px] border border-border-input bg-surface px-3 text-xs text-ink outline-none transition focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15 disabled:cursor-not-allowed disabled:bg-surface-soft";
+  "mt-[7px] block h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none transition focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15 disabled:cursor-not-allowed disabled:bg-surface-soft";
+const labelClass = "block text-[13px] font-medium text-text";
 const emptyFilters: CallFilters = {
   search: "",
   direction: "",
@@ -262,16 +265,16 @@ function CallInteractionEditor({
   return (
     <section className="h-fit overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
       <header className="border-b border-border px-4 py-4 sm:px-5">
-        <h2 className="text-[14px] font-semibold text-ink">
+        <h2 className="font-display text-[16px] font-medium text-ink">
           Update interaction
         </h2>
-        <p className="mt-1 text-[11px] leading-4 text-muted">
+        <p className="mt-1 text-[13px] leading-[1.5] text-muted">
           Review and edit what happened on this call.
         </p>
       </header>
       <form className="space-y-3.5 p-4 sm:p-5" onSubmit={saveInteraction}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          <label className="block text-[10px] font-semibold text-text">
+          <label className={labelClass}>
             Call outcome
             <select
               className={fieldClass}
@@ -290,7 +293,7 @@ function CallInteractionEditor({
               ))}
             </select>
           </label>
-          <label className="block text-[10px] font-semibold text-text">
+          <label className={labelClass}>
             Call disposition
             <select
               className={fieldClass}
@@ -314,7 +317,7 @@ function CallInteractionEditor({
             </select>
           </label>
         </div>
-        <label className="block text-[10px] font-semibold text-text">
+        <label className={labelClass}>
           Call subject
           <input
             className={fieldClass}
@@ -324,7 +327,7 @@ function CallInteractionEditor({
           />
         </label>
         <div>
-          <label className="flex cursor-pointer items-center gap-2 text-[10px] font-medium text-text">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-text">
             <input
               checked={followUpRequired}
               className="peer sr-only"
@@ -345,7 +348,7 @@ function CallInteractionEditor({
             Follow-up required
           </label>
           {followUpRequired && (
-            <label className="mt-3 block text-[10px] font-semibold text-text">
+            <label className={`${labelClass} mt-3`}>
               Follow-up date and time{" "}
               <span className="font-normal text-muted">(optional)</span>
               <input
@@ -357,19 +360,19 @@ function CallInteractionEditor({
             </label>
           )}
         </div>
-        <label className="block text-[10px] font-semibold text-text">
+        <label className={labelClass}>
           Customer feedback
           <textarea
-            className="mt-1.5 block min-h-16 w-full rounded-[10px] border border-border-input bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+            className="mt-[7px] block min-h-16 w-full rounded-[10px] border border-border-input bg-surface px-[14px] py-2 text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
             maxLength={2000}
             onChange={(event) => setCustomerFeedback(event.target.value)}
             value={customerFeedback}
           />
         </label>
-        <label className="block text-[10px] font-semibold text-text">
+        <label className={labelClass}>
           Call notes
           <textarea
-            className="mt-1.5 block min-h-20 w-full rounded-[10px] border border-border-input bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+            className="mt-[7px] block min-h-20 w-full rounded-[10px] border border-border-input bg-surface px-[14px] py-2 text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
             maxLength={5000}
             onChange={(event) => setNotes(event.target.value)}
             value={notes}
@@ -377,7 +380,7 @@ function CallInteractionEditor({
         </label>
         <div className="border-t border-border pt-3">
           <button
-            className="inline-flex min-h-10 w-full items-center justify-center rounded-[8px] border border-brand-900 bg-brand-900 px-4 text-xs font-semibold text-surface hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex h-10 w-full items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
             disabled={saving}
             type="submit"
           >
@@ -422,6 +425,7 @@ function CallManagementContent({
   const [, setError] = useToastState("error");
   const [selectedCall, setSelectedCall] = useState<CallEntry | null>(null);
   const [saving, setSaving] = useState(false);
+  const [logPanelOpen, setLogPanelOpen] = useState(false);
   const [customerId, setCustomerId] = useState(initialCustomerId);
   const [direction, setDirection] =
     useState<(typeof callDirections)[number]>("Incoming");
@@ -445,6 +449,21 @@ function CallManagementContent({
   const hasAnsweredCalls =
     selectedCall?.status === "Answered" ||
     calls.some((call) => call.status === "Answered");
+
+  useEffect(() => {
+    if (!logPanelOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setLogPanelOpen(false);
+      window.requestAnimationFrame(() =>
+        document.getElementById("log-call-button")?.focus(),
+      );
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [logPanelOpen]);
 
   useEffect(() => {
     if (!hasAnsweredCalls) return;
@@ -673,14 +692,14 @@ function CallManagementContent({
   function renderCallList(items: CallEntry[], emptyMessage: string) {
     if (listLoading) {
       return (
-        <p aria-live="polite" className="py-8 text-center text-sm text-muted" role="status">
+        <p aria-live="polite" className="py-8 text-center text-[13px] text-muted" role="status">
           Loading call records...
         </p>
       );
     }
     if (items.length === 0) {
       return (
-        <p className="py-8 text-center text-sm text-muted">
+        <p className="py-8 text-center text-[13px] text-muted">
           {emptyMessage}
         </p>
       );
@@ -704,21 +723,21 @@ function CallManagementContent({
                     <ArrowDownLeft className="h-3.5 w-3.5" />
                   )}
                 </span>
-                <p className="text-sm font-semibold text-ink">
+                <p className="text-[13px] font-medium text-ink">
                   {call.direction} call
                 </p>
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusClass(call.status)}`}
+                  className={`inline-flex h-6 items-center rounded-[12px] px-2.5 text-xs font-medium ${statusClass(call.status)}`}
                 >
                   {call.status}
                 </span>
                 {call.source === "manual" && (
-                  <span className="rounded-full bg-brand-100 px-2.5 py-1 text-[11px] font-medium text-text-2">
+                  <span className="inline-flex h-6 items-center rounded-[12px] bg-brand-100 px-2.5 text-xs font-medium text-text-2">
                     Manual log
                   </span>
                 )}
               </div>
-              <p className="mt-1 truncate text-sm text-text">
+              <p className="mt-1 truncate text-[13px] text-text">
                 {call.customer?.fullName ??
                   (call.direction === "Outgoing"
                     ? call.receiverNumber
@@ -739,17 +758,17 @@ function CallManagementContent({
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {call.callOutcome && (
-                  <span className="rounded-full bg-surface-soft px-2.5 py-1 text-[11px] font-medium text-text">
+                  <span className="inline-flex h-6 items-center rounded-[12px] bg-surface-soft px-2.5 text-xs font-medium text-text">
                     Outcome: {call.callOutcome}
                   </span>
                 )}
                 {call.disposition && (
-                  <span className="rounded-full bg-status-outgoing-bg px-2.5 py-1 text-[11px] font-medium text-status-outgoing-text">
+                  <span className="inline-flex h-6 items-center rounded-[12px] bg-status-outgoing-bg px-2.5 text-xs font-medium text-status-outgoing-text">
                     {call.disposition}
                   </span>
                 )}
                 {call.followUpRequired && (
-                  <span className="rounded-full bg-status-busy-bg px-2.5 py-1 text-[11px] font-medium text-status-busy-text">
+                  <span className="inline-flex h-6 items-center rounded-[12px] bg-status-busy-bg px-2.5 text-xs font-medium text-status-busy-text">
                     Follow-up{call.followUpAt ? ` · ${formatDate(call.followUpAt)}` : " required"}
                   </span>
                 )}
@@ -763,7 +782,7 @@ function CallManagementContent({
                 {formatDate(call.startedAt)}
               </time>
               <Link
-                className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft"
+                className="inline-flex h-10 items-center rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 href={`/dashboard/calls/${call.id}`}
               >
                 Details
@@ -798,8 +817,8 @@ function CallManagementContent({
     return (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[880px] border-collapse text-left">
-          <thead className="bg-surface-soft/60">
-            <tr className="border-y border-border text-[9px] font-medium text-muted">
+          <thead className="bg-table-header">
+            <tr className="border-y border-border text-xs font-medium text-muted">
               <th className="px-4 py-2.5 font-medium">Customer &amp; subject</th>
               <th className="px-3 py-2.5 font-medium">Type</th>
               <th className="px-3 py-2.5 font-medium">Duration</th>
@@ -827,34 +846,34 @@ function CallManagementContent({
                 >
                   <td className="max-w-[200px] px-4 py-2">
                     <Link
-                      className="block truncate text-[10px] font-semibold text-ink hover:text-brand-700"
+                      className="block truncate text-[13px] font-medium text-ink hover:text-brand-700"
                       href={`/dashboard/calls/${call.id}`}
                     >
                       {customerName}
                     </Link>
-                    <p className="mt-0.5 truncate text-[9px] text-muted">
+                    <p className="mt-0.5 truncate text-xs text-muted">
                       {call.callRegarding || "No call subject"}
                     </p>
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-col items-start gap-1">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-medium ${directionClass(call.direction)}`}
+                        className={`inline-flex h-6 items-center gap-1 rounded-[12px] px-2.5 text-xs font-medium ${directionClass(call.direction)}`}
                       >
                         <DirectionIcon aria-hidden="true" className="h-2.5 w-2.5" />
                         {call.direction}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-medium ${statusClass(call.status)}`}
+                        className={`inline-flex h-6 items-center rounded-[12px] px-2.5 text-xs font-medium ${statusClass(call.status)}`}
                       >
                         {call.status}
                       </span>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-[10px] text-text">
+                  <td className="whitespace-nowrap px-3 py-2 text-[13px] text-text">
                     {formatDuration(getDisplayedDuration(call, now))}
                   </td>
-                  <td className="px-3 py-2 text-[9px] text-text-2">
+                  <td className="px-3 py-2 text-xs text-text-2">
                     <span className="block whitespace-nowrap">
                       {call.callerNumber}
                     </span>
@@ -863,14 +882,14 @@ function CallManagementContent({
                     </span>
                   </td>
                   <td className="px-3 py-2">
-                    <span className="block text-[9px] text-text">
+                    <span className="block text-xs text-text">
                       {call.callOutcome ?? "—"}
                     </span>
-                    <span className="mt-0.5 block text-[9px] text-muted">
+                    <span className="mt-0.5 block text-xs text-muted">
                       {call.disposition ?? "—"}
                     </span>
                   </td>
-                  <td className="max-w-[140px] px-3 py-2 text-[9px] text-text-2">
+                  <td className="max-w-[140px] px-3 py-2 text-xs text-text-2">
                     {call.followUpRequired
                       ? call.followUpAt
                         ? formatDate(call.followUpAt)
@@ -880,7 +899,7 @@ function CallManagementContent({
                   <td className="whitespace-nowrap px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
                       <time
-                        className="text-[9px] text-muted"
+                        className="text-xs text-muted"
                         dateTime={call.startedAt}
                       >
                         {formatDate(call.startedAt)}
@@ -941,20 +960,20 @@ function CallManagementContent({
         <div className="mx-auto max-w-4xl">
           <div className="mb-4">
             <Link
-              className="inline-flex min-h-8 items-center gap-1.5 text-[10px] font-medium text-text-2 transition hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="inline-flex h-10 items-center gap-1.5 font-sans text-[14px] font-medium text-text-2 transition hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               href="/dashboard/calls"
             >
               <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
               Back to calls
             </Link>
-            <h1 className="mt-2 text-[20px] font-semibold tracking-[-0.03em] text-ink">
+            <h1 className="mt-2 text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
               Log a call
             </h1>
-            <p className="mt-0.5 text-[11px] text-text-2">
+            <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
               Manually add a call that already happened.
             </p>
           </div>
-          <div className="mb-3 flex items-start gap-2.5 rounded-[11px] border border-status-busy-bg bg-status-busy-bg px-3 py-2.5 text-[10px] leading-4 text-status-busy-text">
+          <div className="mb-3 flex items-start gap-2.5 rounded-[14px] border border-status-busy-bg bg-status-busy-bg px-3 py-2.5 text-[13px] leading-[1.5] text-status-busy-text">
             <Info
               aria-hidden="true"
               className="mt-0.5 h-3.5 w-3.5 shrink-0"
@@ -971,7 +990,7 @@ function CallManagementContent({
             {optionsError && (
               <p
                 aria-live="polite"
-                className="m-4 rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-xs text-text"
+                className="m-4 rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
                 role="alert"
               >
                 {optionsError}
@@ -983,11 +1002,11 @@ function CallManagementContent({
               </p>
             )}
             <section className="border-b border-border p-4 sm:p-5">
-              <h2 className="text-[12px] font-semibold text-ink">
+              <h2 className="font-display text-[16px] font-medium text-ink">
                 Call details
               </h2>
               <div className="mt-3 grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Customer
                   <select
                     className={fieldClass}
@@ -1007,18 +1026,18 @@ function CallManagementContent({
                   </select>
                 </label>
                 <fieldset className="min-w-0">
-                  <legend className="text-[10px] font-medium text-text">
+                  <legend className={labelClass}>
                     Direction
                   </legend>
                   <div
                     aria-label="Direction"
-                    className="mt-1.5 grid h-10 grid-cols-2 rounded-[8px] bg-surface-soft p-0.5"
+                    className="mt-[7px] grid h-11 grid-cols-2 rounded-[10px] bg-surface-soft p-1"
                     role="group"
                   >
                     {callDirections.map((item) => (
                       <button
                         aria-pressed={direction === item}
-                        className={`rounded-[6px] px-2 text-[10px] font-medium transition ${
+                        className={`rounded-[10px] px-2 font-sans text-[14px] font-medium transition ${
                           direction === item
                             ? "border border-border bg-surface text-brand-900"
                             : "text-text-2 hover:text-ink"
@@ -1033,7 +1052,7 @@ function CallManagementContent({
                   </div>
                 </fieldset>
                 <fieldset className="min-w-0">
-                  <legend className="text-[10px] font-medium text-text">
+                  <legend className={labelClass}>
                     Customer phone used
                   </legend>
                   <div className="mt-2 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2">
@@ -1075,7 +1094,7 @@ function CallManagementContent({
                     value={otherPartyNumber}
                   />
                 </div>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Call status
                   <select
                     className={fieldClass}
@@ -1096,7 +1115,7 @@ function CallManagementContent({
                     ))}
                   </select>
                 </label>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Call start time
                   <input
                     className={fieldClass}
@@ -1106,7 +1125,7 @@ function CallManagementContent({
                     value={startedAt}
                   />
                 </label>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Connected duration (seconds)
                   <input
                     className={fieldClass}
@@ -1122,7 +1141,7 @@ function CallManagementContent({
                     Required for completed calls only.
                   </span>
                 </label>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Failure reason
                   <input
                     className={fieldClass}
@@ -1135,7 +1154,7 @@ function CallManagementContent({
                   />
                 </label>
                 {user.role === "supervisor" && (
-                  <label className="block text-[10px] font-medium text-text sm:col-span-2">
+                  <label className={`${labelClass} sm:col-span-2`}>
                     Agent who handled the call
                     <select
                       className={fieldClass}
@@ -1156,11 +1175,11 @@ function CallManagementContent({
               </div>
             </section>
             <section className="p-4 sm:p-5">
-              <h2 className="text-[12px] font-semibold text-ink">
+              <h2 className="font-display text-[16px] font-medium text-ink">
                 Interaction
               </h2>
               <div className="mt-3 grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Call outcome
                   <select
                     className={fieldClass}
@@ -1179,7 +1198,7 @@ function CallManagementContent({
                     ))}
                   </select>
                 </label>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Call disposition
                   <select
                     className={fieldClass}
@@ -1202,7 +1221,7 @@ function CallManagementContent({
                     ))}
                   </select>
                 </label>
-                <label className="block text-[10px] font-medium text-text sm:col-span-2">
+                <label className={`${labelClass} sm:col-span-2`}>
                   Call subject
                   <input
                     className={fieldClass}
@@ -1212,7 +1231,7 @@ function CallManagementContent({
                   />
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
-                  <label className="flex cursor-pointer items-center gap-2 text-[10px] font-medium text-text">
+                  <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-text">
                     <input
                       checked={followUpRequired}
                       className="peer sr-only"
@@ -1235,7 +1254,7 @@ function CallManagementContent({
                     Follow-up required
                   </label>
                   {followUpRequired && (
-                    <label className="block w-full text-[10px] font-medium text-text sm:max-w-[50%]">
+                    <label className={`${labelClass} w-full sm:max-w-[50%]`}>
                       Follow-up date and time (optional)
                       <input
                         className={fieldClass}
@@ -1246,7 +1265,7 @@ function CallManagementContent({
                     </label>
                   )}
                 </div>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Customer feedback
                   <textarea
                     className="mt-1.5 block min-h-16 w-full rounded-[10px] border border-border-input bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
@@ -1255,7 +1274,7 @@ function CallManagementContent({
                     value={customerFeedback}
                   />
                 </label>
-                <label className="block text-[10px] font-medium text-text">
+                <label className={labelClass}>
                   Call notes
                   <textarea
                     className="mt-1.5 block min-h-16 w-full rounded-[10px] border border-border-input bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
@@ -1268,14 +1287,14 @@ function CallManagementContent({
             </section>
             <div className="flex flex-wrap gap-2 border-t border-border px-4 py-3 sm:px-5">
               <button
-                className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-brand-900 bg-brand-900 px-3 text-[10px] font-semibold text-surface hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                 disabled={saving}
                 type="submit"
               >
                 {saving ? "Saving call..." : "Save call log"}
               </button>
               <Link
-                className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-border bg-surface px-3 text-[10px] font-semibold text-text hover:bg-surface-soft"
+                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-text hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 href="/dashboard/calls"
               >
                 Cancel
@@ -1287,7 +1306,7 @@ function CallManagementContent({
         <div className="mx-auto max-w-6xl">
           <div className="mb-3">
             <Link
-              className="inline-flex min-h-8 items-center gap-1.5 text-[10px] font-medium text-text-2 transition hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="inline-flex h-10 items-center gap-1.5 font-sans text-[14px] font-medium text-text-2 transition hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               href="/dashboard/calls"
             >
               <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1296,10 +1315,10 @@ function CallManagementContent({
           </div>
           {selectedCall && (
             <header className="mb-4">
-              <h1 className="text-[20px] font-semibold tracking-[-0.03em] text-ink">
+              <h1 className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
                 {selectedCall.direction} call · {selectedCall.status}
               </h1>
-              <p className="mt-0.5 text-[11px] text-text-2">
+              <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
                 {selectedCall.customer?.fullName ??
                   (selectedCall.direction === "Outgoing"
                     ? selectedCall.receiverNumber
@@ -1311,7 +1330,7 @@ function CallManagementContent({
           {loadError ? (
             <p
               aria-live="polite"
-              className="rounded-lg border border-coral-soft bg-coral-soft p-4 text-sm text-status-missed-text"
+              className="rounded-[14px] border border-coral-soft bg-coral-soft p-4 text-[13px] text-status-missed-text"
               role="alert"
             >
               {loadError}
@@ -1319,7 +1338,7 @@ function CallManagementContent({
           ) : detailLoading || !selectedCall ? (
             <p
               aria-live="polite"
-              className="py-8 text-center text-sm text-muted"
+              className="py-8 text-center text-[13px] text-muted"
               role="status"
             >
               Loading call details...
@@ -1336,10 +1355,10 @@ function CallManagementContent({
                 <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
                   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
                     <div>
-                      <h2 className="text-[13px] font-semibold text-ink">
+                      <h2 className="font-display text-[16px] font-medium text-ink">
                         Call summary
                       </h2>
-                      <p className="mt-0.5 text-[10px] text-muted">
+                      <p className="mt-0.5 text-[13px] text-muted">
                         {selectedCall.source === "manual"
                           ? `Manual call log · logged by ${selectedCall.createdBy?.name ?? "System"}`
                           : "Provider record · logged automatically"}
@@ -1347,7 +1366,7 @@ function CallManagementContent({
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-medium ${directionClass(selectedCall.direction)}`}
+                        className={`inline-flex h-6 items-center gap-1 rounded-[12px] px-2.5 text-xs font-medium ${directionClass(selectedCall.direction)}`}
                       >
                         {selectedCall.direction === "Outgoing" ? (
                           <ArrowUpRight
@@ -1363,7 +1382,7 @@ function CallManagementContent({
                         {selectedCall.direction}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-1 text-[9px] font-medium ${statusClass(selectedCall.status)}`}
+                        className={`inline-flex h-6 items-center rounded-[12px] px-2.5 text-xs font-medium ${statusClass(selectedCall.status)}`}
                       >
                         {selectedCall.status}
                       </span>
@@ -1372,8 +1391,8 @@ function CallManagementContent({
                   <div className="p-4 sm:p-5">
                     <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
                   <div>
-                    <dt className="text-[9px] text-muted">Customer</dt>
-                    <dd className="mt-0.5 text-[11px] font-semibold text-text">
+                    <dt className="text-xs text-muted">Customer</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {selectedCall.customer ? (
                         <Link
                           className="underline decoration-border underline-offset-4 hover:text-text-2"
@@ -1389,55 +1408,55 @@ function CallManagementContent({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Agent</dt>
-                    <dd className="mt-0.5 text-[11px] font-semibold text-text">
+                    <dt className="text-xs text-muted">Agent</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {selectedCall.agent?.name ?? "Not assigned"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Caller</dt>
-                    <dd className="mt-0.5 break-all text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Caller</dt>
+                    <dd className="mt-0.5 break-all text-[13px] font-medium text-text">
                       {selectedCall.callerNumber}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Receiver</dt>
-                    <dd className="mt-0.5 break-all text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Receiver</dt>
+                    <dd className="mt-0.5 break-all text-[13px] font-medium text-text">
                       {selectedCall.receiverNumber}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">
+                    <dt className="text-xs text-muted">
                       Connected duration
                     </dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {formatDuration(getDisplayedDuration(selectedCall, now))}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Record type</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Record type</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {selectedCall.source === "manual"
                         ? "Manual call log"
                         : "Provider record"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Call outcome</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Call outcome</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {selectedCall.callOutcome ?? "Not recorded"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Disposition</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Disposition</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {selectedCall.disposition ?? "Not recorded"}
                     </dd>
                   </div>
                   {selectedCall.followUpRequired && (
                     <div>
-                      <dt className="text-[9px] text-muted">Follow-up</dt>
-                      <dd className="mt-0.5 text-[11px] font-medium text-text">
+                      <dt className="text-xs text-muted">Follow-up</dt>
+                      <dd className="mt-0.5 text-[13px] font-medium text-text">
                         Required
                         {selectedCall.followUpAt
                           ? ` · ${formatDate(selectedCall.followUpAt)}`
@@ -1446,58 +1465,58 @@ function CallManagementContent({
                     </div>
                   )}
                   <div>
-                    <dt className="text-[9px] text-muted">Call start</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Call start</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {formatDate(selectedCall.startedAt)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Answered</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Answered</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {formatDate(selectedCall.answeredAt)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[9px] text-muted">Call end</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Call end</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {formatDate(selectedCall.endedAt)}
                     </dd>
                   </div>
                   {selectedCall.missedAt && (
                     <div>
-                      <dt className="text-[9px] text-muted">Missed</dt>
-                      <dd className="mt-0.5 text-[11px] font-medium text-text">
+                      <dt className="text-xs text-muted">Missed</dt>
+                      <dd className="mt-0.5 text-[13px] font-medium text-text">
                         {formatDate(selectedCall.missedAt)}
                       </dd>
                     </div>
                   )}
                   {selectedCall.rejectedAt && (
                     <div>
-                      <dt className="text-[9px] text-muted">Rejected</dt>
-                      <dd className="mt-0.5 text-[11px] font-medium text-text">
+                      <dt className="text-xs text-muted">Rejected</dt>
+                      <dd className="mt-0.5 text-[13px] font-medium text-text">
                         {formatDate(selectedCall.rejectedAt)}
                       </dd>
                     </div>
                   )}
                   <div>
-                    <dt className="text-[9px] text-muted">Logged by</dt>
-                    <dd className="mt-0.5 text-[11px] font-medium text-text">
+                    <dt className="text-xs text-muted">Logged by</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium text-text">
                       {selectedCall.createdBy?.name ?? "System"}
                     </dd>
                   </div>
                     </dl>
                 {selectedCall.failureReason && (
-                  <div className="mt-5 rounded-lg border border-coral-soft bg-coral-soft p-3">
-                    <p className="text-xs font-semibold text-status-missed-text">
+                  <div className="mt-5 rounded-[10px] border border-coral-soft bg-coral-soft p-3">
+                    <p className="text-[13px] font-medium text-status-missed-text">
                       Failure reason
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap text-sm text-status-missed-text">
+                    <p className="mt-1 whitespace-pre-wrap text-[13px] text-status-missed-text">
                       {selectedCall.failureReason}
                     </p>
                   </div>
                 )}
                 <div className="mt-4 border-t border-border pt-4">
-                  <h3 className="text-[11px] font-semibold text-text">
+                  <h3 className="font-display text-[16px] font-medium text-ink">
                     Call recording
                   </h3>
                   {selectedCall.recordings.length > 0 ? (
@@ -1518,16 +1537,16 @@ function CallManagementContent({
                 </div>
                 {selectedCall.notes && (
                   <div className="mt-5 border-t border-border pt-4">
-                    <h3 className="text-sm font-semibold">Notes</h3>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text">
+                    <h3 className="font-display text-[16px] font-medium text-ink">Notes</h3>
+                    <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.5] text-text">
                       {selectedCall.notes}
                     </p>
                   </div>
                 )}
                 {selectedCall.customerFeedback && (
                   <div className="mt-5 border-t border-border pt-4">
-                    <h3 className="text-sm font-semibold">Customer feedback</h3>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text">
+                    <h3 className="font-display text-[16px] font-medium text-ink">Customer feedback</h3>
+                    <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.5] text-text">
                       {selectedCall.customerFeedback}
                     </p>
                   </div>
@@ -1558,50 +1577,48 @@ function CallManagementContent({
         <div className="mx-auto max-w-6xl">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-[20px] font-semibold tracking-[-0.03em] text-ink">
+              <h1 className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
                 {title}
               </h1>
-              <p className="mt-0.5 text-[11px] leading-4 text-text-2">
+                <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
                 {view === "overview"
                   ? "Active calls and your recent call activity."
                   : "Review and search your recent call activity."}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-brand-900 bg-brand-900 px-3 text-[10px] font-semibold text-surface hover:bg-brand-700"
-                href="/dashboard/calls/new"
-              >
-                <Plus aria-hidden="true" className="h-3 w-3" />
-                Log a call
-              </Link>
+              {view === "overview" ? (
+                <button
+                  aria-controls="log-call-panel"
+                  aria-expanded={logPanelOpen}
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                  id="log-call-button"
+                  onClick={() => setLogPanelOpen(true)}
+                  type="button"
+                >
+                  <Plus aria-hidden="true" className="h-[18px] w-[18px]" />
+                  Log a call
+                </button>
+              ) : (
+                <Link
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                  href="/dashboard/calls/new"
+                >
+                  <Plus aria-hidden="true" className="h-[18px] w-[18px]" />
+                  Log a call
+                </Link>
+              )}
             </div>
           </div>
 
           {view === "overview" && (
             <>
-              <section className="mb-3 flex items-start gap-3 rounded-[12px] border border-brand-100 bg-brand-50 p-3.5">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[7px] bg-brand-900 text-surface">
-                  <PhoneCall aria-hidden="true" className="h-3.5 w-3.5" />
-                </span>
-                <div>
-                  <h2 className="text-[11px] font-semibold text-ink">
-                    Browser calling
-                  </h2>
-                  <p className="mt-0.5 max-w-3xl text-[10px] leading-4 text-text-2">
-                    Use the browser phone at the bottom of the screen to dial an
-                    assigned customer or handle incoming calls. Call records
-                    and agent availability synchronize through signed Twilio
-                    callbacks.
-                  </p>
-                </div>
-              </section>
-              <section className="mb-3 overflow-hidden rounded-[12px] border border-border bg-surface">
-                <header className="flex items-center justify-between border-b border-border px-4 py-3">
-                  <h2 className="text-[11px] font-semibold text-text">
+              <section className="mb-4 overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
+                <header className="flex items-center justify-between border-b border-border px-[22px] py-[18px]">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
                     Active calls
                   </h2>
-                  <span className="text-[9px] text-muted">
+                  <span className="text-xs text-muted">
                     {activeCalls.length} in progress
                   </span>
                 </header>
@@ -1617,7 +1634,7 @@ function CallManagementContent({
                     <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-soft text-muted">
                       <PhoneCall aria-hidden="true" className="h-3.5 w-3.5" />
                     </span>
-                    <p className="mt-2 text-[10px] font-medium text-text-2">
+                    <p className="mt-2 text-[13px] font-medium text-text-2">
                       No active calls.
                     </p>
                   </div>
@@ -1626,22 +1643,22 @@ function CallManagementContent({
             </>
           )}
 
-          <section className="overflow-hidden rounded-[12px] border border-border bg-surface shadow-none">
-            <header className="border-b border-border px-4 py-3">
-              <h2 className="text-[11px] font-semibold text-text">
+          <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
+            <header className="border-b border-border px-[22px] py-[18px]">
+              <h2 className="font-display text-[16px] font-medium text-ink">
                 {view === "overview" ? "Recent calls" : "Call history"}
               </h2>
             </header>
             <form
-              className={`grid grid-cols-1 gap-3 border-b border-border p-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4 ${
+              className={`grid grid-cols-1 gap-x-5 gap-y-[18px] border-b border-border p-5 sm:grid-cols-2 sm:px-[22px] ${
                 view === "overview"
                   ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(140px,0.9fr)_minmax(140px,0.9fr)]"
-                  : ""
+                  : "lg:grid-cols-4"
               }`}
               onSubmit={applyFilters}
             >
               <div
-                className={`block text-[10px] font-medium text-text ${
+                className={`block text-[13px] font-medium text-text ${
                   view === "overview" ? "" : "lg:col-span-2"
                 }`}
               >
@@ -1669,7 +1686,7 @@ function CallManagementContent({
                 />
                 </span>
               </div>
-              <label className="block text-[10px] font-medium text-text">
+              <label className={labelClass}>
                 Direction
                 <select
                   className={fieldClass}
@@ -1687,7 +1704,7 @@ function CallManagementContent({
                   ))}
                 </select>
               </label>
-              <label className="block text-[10px] font-medium text-text">
+              <label className={labelClass}>
                 Status
                 <select
                   className={fieldClass}
@@ -1707,7 +1724,7 @@ function CallManagementContent({
               </label>
               {view === "history" && (
                 <>
-                  <label className="block text-[10px] font-medium text-text">
+                  <label className={labelClass}>
                     Customer
                     <select
                       className={fieldClass}
@@ -1728,7 +1745,7 @@ function CallManagementContent({
                     </select>
                   </label>
                   {user.role === "supervisor" && (
-                    <label className="block text-[10px] font-medium text-text">
+                    <label className={labelClass}>
                       Agent
                       <select
                         className={fieldClass}
@@ -1751,7 +1768,7 @@ function CallManagementContent({
                       </select>
                     </label>
                   )}
-                  <label className="block text-[10px] font-medium text-text">
+                  <label className={labelClass}>
                     From
                     <input
                       className={fieldClass}
@@ -1765,7 +1782,7 @@ function CallManagementContent({
                       value={draftFilters.dateFrom}
                     />
                   </label>
-                  <label className="block text-[10px] font-medium text-text">
+                  <label className={labelClass}>
                     To
                     <input
                       className={fieldClass}
@@ -1785,7 +1802,7 @@ function CallManagementContent({
                 <div className="flex items-end sm:col-span-2 lg:col-span-full">
                   <button
                     aria-label="Reset filters"
-                    className="inline-flex min-h-8 items-center justify-center rounded-[7px] border border-border px-2.5 text-[10px] font-medium text-text-2 hover:bg-surface-soft"
+                    className="inline-flex h-10 items-center justify-center rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text-2 hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                     onClick={resetFilters}
                     type="button"
                   >
@@ -1801,7 +1818,7 @@ function CallManagementContent({
             {loadError && (
               <p
                 aria-live="polite"
-                className="mx-4 my-3 rounded-lg border border-coral-soft bg-coral-soft px-3 py-2.5 text-xs text-status-missed-text"
+                className="mx-4 my-3 rounded-[10px] border border-coral-soft bg-coral-soft px-3 py-2.5 text-[13px] text-status-missed-text"
                 role="alert"
               >
                 {loadError}
@@ -1809,7 +1826,7 @@ function CallManagementContent({
             )}
             {renderCallTable()}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5">
-              <p className="text-[9px] text-text-2">
+              <p className="text-xs text-text-2">
                 Showing{" "}
                 {pagination.totalCount === 0
                   ? "0–0"
@@ -1821,7 +1838,7 @@ function CallManagementContent({
               </p>
               <div className="flex gap-2">
                 <button
-                  className="min-h-8 rounded-[7px] border border-border px-2.5 text-[9px] font-medium text-text disabled:opacity-45"
+                  className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-45"
                   disabled={listLoading || pagination.page <= 1}
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   type="button"
@@ -1829,7 +1846,7 @@ function CallManagementContent({
                   Previous
                 </button>
                 <button
-                  className="min-h-8 rounded-[7px] border border-border px-2.5 text-[9px] font-medium text-text disabled:opacity-45"
+                  className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-45"
                   disabled={
                     listLoading || pagination.page >= pagination.totalPages
                   }
@@ -1846,6 +1863,52 @@ function CallManagementContent({
             </div>
           </section>
         </div>
+      )}
+      {view === "overview" && logPanelOpen && (
+        <aside
+          aria-label="Log a call"
+          className="fixed right-4 top-[82px] z-50 max-h-[calc(100vh-98px)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[14px] border border-border bg-surface p-5 shadow-[0_18px_40px_-18px_rgba(5,54,33,0.4)] sm:right-6 sm:p-6 lg:right-7"
+          id="log-call-panel"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[16px] font-medium text-ink">
+                Log a call
+              </h2>
+              <p className="mt-1 text-[13px] leading-5 text-muted">
+                Manually add a call that already happened.
+              </p>
+            </div>
+            <button
+              aria-label="Close log call panel"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-border bg-surface text-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              onClick={() => {
+                setLogPanelOpen(false);
+                window.requestAnimationFrame(() =>
+                  document.getElementById("log-call-button")?.focus(),
+                );
+              }}
+              type="button"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-5">
+            <CallLogForm
+              onCancel={() => {
+                setLogPanelOpen(false);
+                window.requestAnimationFrame(() =>
+                  document.getElementById("log-call-button")?.focus(),
+                );
+              }}
+              onCreated={(callId) => {
+                setLogPanelOpen(false);
+                router.push(`/dashboard/calls/${callId}`);
+              }}
+              user={user}
+            />
+          </div>
+        </aside>
       )}
     </DashboardShell>
   );

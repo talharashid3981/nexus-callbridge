@@ -124,17 +124,17 @@ export default function ToastProvider({
           return (
             <div
               aria-live={item.kind === "error" ? "assertive" : "polite"}
-              className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-4 shadow-[0_8px_24px_rgba(7,21,15,0.12)] ${className}`}
+              className={`pointer-events-auto flex items-start gap-3 rounded-[16px] border p-4 shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)] ${className}`}
               key={item.id}
               role={item.kind === "error" ? "alert" : "status"}
             >
               <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-              <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm font-medium">
+              <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13px] font-medium">
                 {item.message}
               </p>
               <button
                 aria-label="Dismiss notification"
-                className="rounded-md p-0.5 opacity-70 transition hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                className="rounded-[10px] p-1 opacity-70 transition hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
                 onClick={() => dismiss(item.id)}
                 type="button"
               >

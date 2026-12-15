@@ -1,8 +1,12 @@
 import bcrypt from "bcryptjs";
-import { sign } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { createSessionToken } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/db/connect";
+import {
+  clearAuthAttempt,
+  consumeAuthAttempt,
+} from "@/lib/security/rate-limit";
 import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
 
@@ -40,6 +44,22 @@ export async function POST(request: NextRequest) {
   }
 
   await connectToDatabase();
+  const rateLimit = await consumeAuthAttempt(
+    request,
+    "login",
+    parsed.data.email,
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { message: "Too many login attempts. Try again later." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      },
+    );
+  }
 
   const user = await User.findOne({ email: parsed.data.email }).select(
     "+passwordHash",
@@ -88,12 +108,12 @@ export async function POST(request: NextRequest) {
   }
 
   const maxAge = parsed.data.rememberMe ? 30 * 24 * 60 * 60 : 8 * 60 * 60;
-  const sessionToken = sign({}, secret, {
-    subject: user._id.toString(),
-    issuer: "nexus-callbridge",
-    audience: "nexus-callbridge",
-    expiresIn: parsed.data.rememberMe ? "30d" : "8h",
-  });
+  const expiresAt = new Date(Date.now() + maxAge * 1000);
+  const sessionToken = await createSessionToken(
+    user._id.toString(),
+    expiresAt,
+  );
+  await clearAuthAttempt(request, "login", parsed.data.email);
 
   const response = NextResponse.json({
     user: {

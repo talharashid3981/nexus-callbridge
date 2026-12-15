@@ -1,45 +1,13 @@
-import { verify } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { connectToDatabase } from "@/lib/db/connect";
+import { getAuthenticatedUser } from "@/lib/auth/session";
 import AgentActivity from "@/models/AgentActivity";
-import User from "@/models/User";
 
 const profileSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
   })
   .strict();
-
-async function getCurrentUser(request: NextRequest) {
-  const token = request.cookies.get("cb_session")?.value;
-  const secret = process.env.JWT_SECRET;
-
-  if (!token || !secret) {
-    return null;
-  }
-
-  let userId: string;
-
-  try {
-    const payload = verify(token, secret, {
-      issuer: "nexus-callbridge",
-      audience: "nexus-callbridge",
-    });
-
-    if (typeof payload === "string" || typeof payload.sub !== "string") {
-      return null;
-    }
-
-    userId = payload.sub;
-  } catch {
-    return null;
-  }
-
-  await connectToDatabase();
-  const user = await User.findById(userId);
-  return user?.isActive ? user : null;
-}
 
 export async function GET(request: NextRequest) {
   if (!process.env.JWT_SECRET) {
@@ -49,7 +17,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const user = await getCurrentUser(request);
+  const user = await getAuthenticatedUser(request);
 
   if (!user) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });
@@ -77,7 +45,7 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const user = await getCurrentUser(request);
+  const user = await getAuthenticatedUser(request);
 
   if (!user) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });

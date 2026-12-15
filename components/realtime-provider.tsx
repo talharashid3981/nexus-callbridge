@@ -234,19 +234,19 @@ export default function RealtimeProvider({
       >
         {notifications.map((notification) => (
           <div
-            className="rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(7,21,15,0.12)]"
+            className="rounded-[16px] border border-border bg-surface p-4 shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)]"
             key={notification.id}
           >
-            <p className="text-sm font-semibold text-ink">
+            <p className="font-display text-[16px] font-medium text-ink">
               {notification.title}
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-[13px] leading-[1.5] text-muted">
               {notification.message}
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
               {notification.href ? (
                 <button
-                  className="text-xs font-semibold text-ink underline underline-offset-4"
+                  className="font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                   onClick={() => void openNotification(notification)}
                   type="button"
                 >
@@ -256,7 +256,7 @@ export default function RealtimeProvider({
                 <span />
               )}
               <button
-                className="text-xs text-muted hover:text-ink"
+                className="font-sans text-[14px] font-medium text-muted hover:text-ink"
                 onClick={() =>
                   setNotifications((current) =>
                     current.filter((item) => item.id !== notification.id),

@@ -1,8 +1,8 @@
-import { verify } from "jsonwebtoken";
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { connectToDatabase } from "@/lib/db/connect";
+import { deleteSessionsForUser } from "@/lib/auth/session";
+import { getAuthenticatedUser } from "@/lib/auth/session";
 import { isAgentOnline } from "@/lib/realtime/availability";
 import AgentActivity from "@/models/AgentActivity";
 import User from "@/models/User";
@@ -10,36 +10,6 @@ import User from "@/models/User";
 const accountStatusSchema = z.object({
   isActive: z.boolean(),
 });
-
-async function getCurrentUser(request: NextRequest) {
-  const token = request.cookies.get("cb_session")?.value;
-  const secret = process.env.JWT_SECRET;
-
-  if (!token || !secret) {
-    return null;
-  }
-
-  let userId: string;
-
-  try {
-    const payload = verify(token, secret, {
-      issuer: "nexus-callbridge",
-      audience: "nexus-callbridge",
-    });
-
-    if (typeof payload === "string" || typeof payload.sub !== "string") {
-      return null;
-    }
-
-    userId = payload.sub;
-  } catch {
-    return null;
-  }
-
-  await connectToDatabase();
-  const user = await User.findById(userId);
-  return user?.isActive ? user : null;
-}
 
 type RouteContext = { params: Promise<{ userId: string }> };
 
@@ -51,7 +21,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const currentUser = await getCurrentUser(request);
+  const currentUser = await getAuthenticatedUser(request);
 
   if (!currentUser) {
     return NextResponse.json(
@@ -145,6 +115,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   } else {
     targetUser.isActive = parsed.data.isActive;
     await targetUser.save();
+  }
+
+  if (!targetUser.isActive) {
+    await deleteSessionsForUser(targetUser._id.toString());
   }
 
   if (targetUser.role === "agent" && previousStatus !== targetUser.isActive) {

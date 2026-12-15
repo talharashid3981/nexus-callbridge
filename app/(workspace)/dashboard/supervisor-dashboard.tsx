@@ -6,8 +6,11 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Mail,
+  Plus,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
 import DashboardShell from "./dashboard-shell";
 import { useAppReady } from "@/components/app-ready-context";
@@ -166,6 +169,36 @@ function availabilityClasses(status: AvailabilityStatus) {
   }
 }
 
+function activityActionLabel(action: AgentActivity["action"]) {
+  switch (action) {
+    case "account_created":
+      return "Account created";
+    case "profile_updated":
+      return "Profile updated";
+    case "account_activated":
+      return "Account activated";
+    case "account_deactivated":
+      return "Account deactivated";
+    case "availability_changed":
+      return "Availability changed";
+  }
+}
+
+function activityDetail(activity: AgentActivity) {
+  switch (activity.action) {
+    case "account_created":
+      return "Invitation accepted";
+    case "profile_updated":
+      return `Name changed by ${activity.actorName}`;
+    case "account_activated":
+      return `Activated by ${activity.actorName}`;
+    case "account_deactivated":
+      return `Deactivated by ${activity.actorName}`;
+    case "availability_changed":
+      return `Availability set to ${activity.newValue ?? "Unknown"}`;
+  }
+}
+
 function activityDescription(
   activity: Pick<AgentActivity, "action" | "previousValue" | "newValue">,
 ) {
@@ -183,8 +216,24 @@ function activityDescription(
   }
 }
 
+function initialsFor(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString();
+}
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
 }
 
 function formatCallDuration(seconds: number) {
@@ -219,6 +268,7 @@ export default function SupervisorDashboard({
   const [, setInviteMessage] = useToastState("success");
   const [, setInviteError] = useToastState("error");
   const [invitePending, setInvitePending] = useState(false);
+  const [invitePanelOpen, setInvitePanelOpen] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -254,6 +304,7 @@ export default function SupervisorDashboard({
   const [monitoringError, setMonitoringError] = useState("");
   const [monitoringRefresh, setMonitoringRefresh] = useState(0);
   const [monitoringNow, setMonitoringNow] = useState(0);
+  const [greeting] = useState(getTimeGreeting);
   const isSupervisorHome = pathname === "/dashboard";
   const currentAgent = loadedAgentId === agentId ? agent : null;
   const currentActivity =
@@ -264,6 +315,21 @@ export default function SupervisorDashboard({
       : emptyPagination;
   const isActivityLoading =
     activityPending || loadedActivityAgentId !== agentId;
+
+  useEffect(() => {
+    if (!invitePanelOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setInvitePanelOpen(false);
+      window.requestAnimationFrame(() => {
+        document.getElementById("add-agent-button")?.focus();
+      });
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [invitePanelOpen]);
 
   useEffect(() => {
     if (!isSupervisorHome) {
@@ -679,62 +745,90 @@ export default function SupervisorDashboard({
     >
       {isAgentsPage ? (
         <>
-          <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-              Supervisor workspace
-            </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-[-0.04em]">
-              Agent management
-            </h1>
-            <p className="mt-2 text-[13px] leading-5 text-muted">
-              Invite agents, review availability, and manage account access.
-            </p>
-          </section>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">Agents</h1>
+              <p className="mt-1 text-[13px] leading-[1.5] text-muted">
+                Invite agents, manage their accounts and see who is available.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                aria-controls="invite-agent-panel"
+                aria-expanded={invitePanelOpen}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                id="add-agent-button"
+                onClick={() => {
+                  setInvitePanelOpen(true);
+                  window.requestAnimationFrame(() => {
+                    document
+                      .getElementById("invite-agent-email")
+                      ?.focus();
+                  });
+                }}
+                type="button"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                Add agent
+              </button>
+              <button
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={listPending}
+                onClick={() => setListRefresh((refresh) => refresh + 1)}
+                type="button"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-4 w-4 ${listPending ? "animate-spin" : ""}`}
+                />
+                Refresh
+              </button>
+            </div>
+          </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
-            <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+          <div className="mt-5">
+            <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
                     Agent directory
                   </h2>
                   <p className="mt-1 text-[13px] leading-5 text-muted">
                     {listPagination.totalCount}{" "}
-                    {listPagination.totalCount === 1 ? "agent" : "agents"} in
-                    your workspace
+                    {listPagination.totalCount === 1 ? "agent" : "agents"} ·{" "}
+                    {
+                      agents.filter(
+                        (managedAgent) => managedAgent.isActive,
+                      ).length
+                    }{" "}
+                    active ·{" "}
+                    {
+                      agents.filter(
+                        (managedAgent) => !managedAgent.isActive,
+                      ).length
+                    }{" "}
+                    inactive
                   </p>
                 </div>
-                <button
-                  className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={listPending}
-                  onClick={() => setListRefresh((refresh) => refresh + 1)}
-                  type="button"
-                >
-                  <RefreshCw
-                    aria-hidden="true"
-                    className={`h-3.5 w-3.5 ${listPending ? "animate-spin" : ""}`}
-                  />
-                  Refresh
-                </button>
               </div>
 
               <form
-                className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                className="mt-5 grid grid-cols-1 gap-x-5 gap-y-[18px] sm:grid-cols-2 xl:grid-cols-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   setListPage(1);
                   setSearchQuery(searchInput.trim());
                 }}
               >
-                <label className="block text-xs font-semibold text-text sm:col-span-2 xl:col-span-1">
+                <label className="block text-[13px] font-medium text-text sm:col-span-2 xl:col-span-1">
                   Search agents
                   <span className="relative mt-1.5 block">
                     <Search
                       aria-hidden="true"
-                      className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                      className="absolute left-[14px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-muted"
                     />
                     <input
-                      className="h-10 w-full rounded-[10px] border border-border bg-surface pl-9 pr-3 text-sm text-ink outline-none placeholder:text-placeholder focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                      className="h-11 w-full rounded-[10px] border border-border-input bg-surface pl-[41px] pr-[14px] text-[14px] text-ink outline-none placeholder:text-placeholder focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                       maxLength={100}
                       onChange={(event) => setSearchInput(event.target.value)}
                       placeholder="Name or email"
@@ -742,10 +836,10 @@ export default function SupervisorDashboard({
                     />
                   </span>
                 </label>
-                <label className="block text-xs font-semibold text-text">
+                <label className="block text-[13px] font-medium text-text">
                   Account
                   <select
-                    className="mt-1.5 h-10 w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                    className="mt-[7px] h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                     onChange={(event) => {
                       setActiveFilter(event.target.value);
                       setListPage(1);
@@ -757,10 +851,10 @@ export default function SupervisorDashboard({
                     <option value="inactive">Inactive</option>
                   </select>
                 </label>
-                <label className="block text-xs font-semibold text-text">
+                <label className="block text-[13px] font-medium text-text">
                   Availability
                   <select
-                    className="mt-1.5 h-10 w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                    className="mt-[7px] h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                     onChange={(event) => {
                       setAvailabilityFilter(event.target.value);
                       setListPage(1);
@@ -776,7 +870,7 @@ export default function SupervisorDashboard({
                   </select>
                 </label>
                 <button
-                  className="inline-flex min-h-10 items-center justify-center self-end rounded-[10px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15"
+                  className="inline-flex h-10 items-center justify-center self-end rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   type="submit"
                 >
                   Search
@@ -786,7 +880,7 @@ export default function SupervisorDashboard({
               {listError && (
                 <p
                   aria-live="polite"
-                  className="mt-4 rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
+                  className="mt-4 rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
                   role="alert"
                 >
                   {listError}
@@ -795,13 +889,13 @@ export default function SupervisorDashboard({
 
               <div className="mt-5 overflow-x-auto">
                 <table className="w-full min-w-[650px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-border text-[11px] uppercase tracking-[0.12em] text-muted">
-                      <th className="px-3 py-3 font-semibold">Agent</th>
-                      <th className="px-3 py-3 font-semibold">Availability</th>
-                      <th className="px-3 py-3 font-semibold">Account</th>
-                      <th className="px-3 py-3 font-semibold">Last updated</th>
-                      <th className="px-3 py-3 font-semibold">
+                  <thead className="bg-table-header">
+                    <tr className="border-b border-border text-xs text-muted">
+                      <th className="px-3 py-2.5 font-medium">Agent</th>
+                      <th className="px-3 py-2.5 font-medium">Availability</th>
+                      <th className="px-3 py-2.5 font-medium">Account</th>
+                      <th className="px-3 py-2.5 font-medium">Last updated</th>
+                      <th className="px-3 py-2.5 font-medium">
                         <span className="sr-only">Details</span>
                       </th>
                     </tr>
@@ -810,7 +904,7 @@ export default function SupervisorDashboard({
                     {listPending ? (
                       <tr>
                         <td
-                          className="px-3 py-8 text-center text-sm text-muted"
+                          className="px-3 py-8 text-center text-[13px] text-muted"
                           colSpan={5}
                         >
                           Loading agents...
@@ -819,7 +913,7 @@ export default function SupervisorDashboard({
                     ) : agents.length === 0 ? (
                       <tr>
                         <td
-                          className="px-3 py-8 text-center text-sm text-muted"
+                          className="px-3 py-8 text-center text-[13px] text-muted"
                           colSpan={5}
                         >
                           No agents match these filters.
@@ -832,7 +926,7 @@ export default function SupervisorDashboard({
                           key={managedAgent.id}
                         >
                           <td className="px-3 py-3.5">
-                            <p className="text-sm font-semibold text-ink">
+                            <p className="text-[13px] font-medium text-ink">
                               {managedAgent.name}
                             </p>
                             <p className="mt-1 text-xs text-muted">
@@ -841,13 +935,13 @@ export default function SupervisorDashboard({
                           </td>
                           <td className="px-3 py-3.5">
                             <span
-                              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${availabilityClasses(managedAgent.availabilityStatus)}`}
+                              className={`inline-flex h-6 items-center rounded-[12px] border px-2.5 text-xs font-medium ${availabilityClasses(managedAgent.availabilityStatus)}`}
                             >
                               {managedAgent.availabilityStatus}
                             </span>
                           </td>
                           <td className="px-3 py-3.5">
-                            <span className="text-sm text-text">
+                            <span className="text-[13px] text-text">
                               {managedAgent.isActive ? "Active" : "Inactive"}
                             </span>
                           </td>
@@ -856,7 +950,7 @@ export default function SupervisorDashboard({
                           </td>
                           <td className="px-3 py-3.5 text-right">
                             <Link
-                              className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                              className="inline-flex h-10 items-center rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                               href={`/dashboard/agents/${managedAgent.id}`}
                             >
                               View details
@@ -878,7 +972,7 @@ export default function SupervisorDashboard({
                 <div className="flex gap-2">
                   <button
                     aria-label="Previous page"
-                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
                     disabled={listPending || listPagination.page <= 1}
                     onClick={() => setListPage((page) => Math.max(1, page - 1))}
                     type="button"
@@ -888,7 +982,7 @@ export default function SupervisorDashboard({
                   </button>
                   <button
                     aria-label="Next page"
-                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
                     disabled={
                       listPending ||
                       listPagination.page >= listPagination.totalPages
@@ -907,56 +1001,109 @@ export default function SupervisorDashboard({
               </div>
             </section>
 
-            <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
-              <h2 className="text-[17px] font-bold tracking-[-0.025em]">
-                Invite an agent
-              </h2>
-              <p className="mt-1 text-[13px] leading-5 text-muted">
-                Send a secure invitation. The agent will create their password
-                before their account is activated.
-              </p>
-              <form className="mt-6 space-y-4" onSubmit={inviteAgent}>
-                <label className="block text-[13px] font-semibold text-text">
-                  Work email
-                  <input
-                    autoComplete="email"
-                    className="mt-[7px] block h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
-                    onChange={(event) => setInviteEmail(event.target.value)}
-                    required
-                    type="email"
-                    value={inviteEmail}
-                  />
-                </label>
-                <button
-                  className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-[18px] text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
-                  disabled={invitePending}
-                  type="submit"
-                >
-                  {invitePending ? "Sending invitation..." : "Send invitation"}
-                </button>
-              </form>
-            </section>
+            {invitePanelOpen && (
+              <aside
+                aria-label="Add agent"
+                className="fixed right-4 top-[82px] z-50 max-h-[calc(100vh-98px)] w-[calc(100%-2rem)] max-w-[360px] overflow-y-auto space-y-[18px] sm:right-6 lg:right-7"
+                id="invite-agent-panel"
+              >
+                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
+                      Invite an agent
+                    </h2>
+                    <button
+                      aria-label="Close add agent panel"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-border bg-surface text-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                      onClick={() => {
+                        setInvitePanelOpen(false);
+                        window.requestAnimationFrame(() => {
+                          document.getElementById("add-agent-button")?.focus();
+                        });
+                      }}
+                      type="button"
+                    >
+                      <X aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[13px] leading-5 text-muted">
+                    Send a secure invitation. The agent will create their password
+                    before their account is activated.
+                  </p>
+                  <form className="mt-6 space-y-4" onSubmit={inviteAgent}>
+                    <label className="block text-[13px] font-medium text-text">
+                      Email
+                      <span className="relative mt-[7px] block">
+                        <Mail
+                          aria-hidden="true"
+                          className="absolute left-[14px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-muted"
+                        />
+                        <input
+                          autoComplete="email"
+                          className="block h-11 w-full rounded-[10px] border border-border-input bg-surface pl-[41px] pr-[14px] text-[14px] text-ink outline-none placeholder:text-placeholder focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                          id="invite-agent-email"
+                          onChange={(event) =>
+                            setInviteEmail(event.target.value)
+                          }
+                          placeholder="new.agent@example.com"
+                          required
+                          type="email"
+                          value={inviteEmail}
+                        />
+                      </span>
+                    </label>
+                    <button
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                      disabled={invitePending}
+                      type="submit"
+                    >
+                      <Mail aria-hidden="true" className="h-4 w-4" />
+                      {invitePending
+                        ? "Sending invitation..."
+                        : "Send invitation"}
+                    </button>
+                  </form>
+                </section>
+
+                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
+                    How invitations work
+                  </h2>
+                  <ol className="mt-5 space-y-4">
+                    {[
+                      "The agent receives an email with a link that works once.",
+                      "They enter their name and password within 72 hours.",
+                      "Their account starts Active with availability Offline.",
+                    ].map((step, index) => (
+                      <li
+                        className="flex items-start gap-3 text-[13px] leading-5 text-text-2"
+                        key={step}
+                      >
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-medium text-brand-900">
+                          {index + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              </aside>
+            )}
           </div>
         </>
       ) : isAgentDetailsPage ? (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                Supervisor workspace
-              </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-[-0.04em]">
-                Agent details
-              </h1>
-            </div>
             <Link
-              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="inline-flex h-10 items-center gap-1.5 font-sans text-[14px] font-medium text-text-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               href="/dashboard/agents"
             >
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
               Back to agents
             </Link>
             <button
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              aria-label="Refresh details"
+              className="grid h-10 w-10 place-items-center rounded-[10px] border border-border bg-surface text-text-2 hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
               onClick={() => {
                 setDetailRefresh((refresh) => refresh + 1);
                 setActivityRefresh((refresh) => refresh + 1);
@@ -964,14 +1111,13 @@ export default function SupervisorDashboard({
               type="button"
             >
               <RefreshCw aria-hidden="true" className="h-4 w-4" />
-              Refresh details
             </button>
           </div>
 
           {agentLoadError && (
             <p
               aria-live="polite"
-              className="rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
+              className="rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
               role="alert"
             >
               {agentLoadError}
@@ -981,85 +1127,151 @@ export default function SupervisorDashboard({
           {!currentAgent && !agentLoadError ? (
             <section
               aria-label="Loading agent details"
-              className="rounded-[14px] border border-border bg-surface p-8 text-center text-sm text-muted shadow-none"
+              className="rounded-[14px] border border-border bg-surface p-8 text-center text-[13px] text-muted shadow-none"
               role="status"
             >
               Loading agent details...
             </section>
           ) : currentAgent ? (
             <>
-              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-xl font-bold tracking-[-0.03em]">
-                      {currentAgent.name}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted">
-                      {currentAgent.email}
-                    </p>
-                    <p className="mt-2 text-xs text-muted">
-                      Agent since {formatDateTime(currentAgent.createdAt)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
+              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-4">
                     <span
-                      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${availabilityClasses(currentAgent.availabilityStatus)}`}
+                      aria-hidden="true"
+                      className="grid h-[56px] w-[56px] shrink-0 place-items-center rounded-full bg-brand-100 font-display text-[18px] font-medium text-brand-900"
                     >
-                      {currentAgent.availabilityStatus}
+                      {initialsFor(currentAgent.name)}
                     </span>
-                    <span className="rounded-full border border-border bg-surface-soft px-2.5 py-1 text-xs font-semibold text-text">
-                      {currentAgent.isActive
-                        ? "Active account"
-                        : "Inactive account"}
-                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-display text-[16px] font-medium text-ink">
+                          {currentAgent.name}
+                        </h2>
+                        <span
+                          className={`inline-flex h-6 items-center rounded-[12px] border px-2.5 text-xs font-medium ${currentAgent.isActive ? "border-status-available-bg bg-status-available-bg text-status-available-text" : "border-status-offline-bg bg-status-offline-bg text-status-offline-text"}`}
+                        >
+                          {currentAgent.isActive ? "Active" : "Inactive"}
+                        </span>
+                        <span
+                          className={`inline-flex h-6 items-center rounded-[12px] border px-2.5 text-xs font-medium ${availabilityClasses(currentAgent.availabilityStatus)}`}
+                        >
+                          {currentAgent.availabilityStatus}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[13px] text-muted">
+                        {currentAgent.email} · Agent
+                      </p>
+                    </div>
                   </div>
+                  <span
+                    className={`inline-flex h-6 items-center gap-2 rounded-full border px-3 text-xs font-medium ${
+                      currentAgent.isOnline
+                        ? "border-status-available-bg bg-status-available-bg text-status-available-text"
+                        : "border-status-offline-bg bg-status-offline-bg text-status-offline-text"
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        currentAgent.isOnline
+                          ? "bg-status-available-dot"
+                          : "bg-status-offline-dot"
+                      }`}
+                    />
+                    {currentAgent.isOnline ? "Online" : "Offline"}
+                  </span>
                 </div>
               </section>
 
-              <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-2">
-                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
-                    Agent information
-                  </h2>
-                  <p className="mt-1 text-[13px] leading-5 text-muted">
-                    Update the agent&apos;s display name and account access.
-                  </p>
-                  <form className="mt-5 space-y-4" onSubmit={updateAgentName}>
-                    <label className="block text-[13px] font-semibold text-text">
-                      Name
-                      <input
-                        autoComplete="name"
-                        className="mt-[7px] block h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
-                        maxLength={100}
-                        onChange={(event) => setAgentName(event.target.value)}
-                        required
-                        value={agentName}
-                      />
-                    </label>
-                    <label className="block text-[13px] font-semibold text-text">
-                      Email
-                      <input
-                        className="mt-[7px] block h-11 w-full rounded-[10px] border border-border bg-surface-soft px-3 text-muted outline-none"
-                        readOnly
-                        value={currentAgent.email}
-                      />
-                    </label>
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-[18px] text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
-                      disabled={agentPending}
-                      type="submit"
-                    >
-                      {agentPending ? "Saving..." : "Save changes"}
-                    </button>
-                  </form>
-                  <div className="mt-5 border-t border-border pt-4">
-                    <p className="text-sm font-semibold">
-                      {currentAgent.isActive
-                        ? "This agent can sign in."
-                        : "This agent cannot sign in while inactive."}
+              <section
+                aria-label="Agent account summary"
+                className="grid overflow-hidden rounded-[14px] border border-border bg-surface shadow-none sm:grid-cols-2 lg:grid-cols-5"
+              >
+                {[
+                  ["Role", "Agent"],
+                  ["Account", currentAgent.isActive ? "Active" : "Inactive"],
+                  ["Availability", currentAgent.availabilityStatus],
+                  ["Online status", currentAgent.isOnline ? "Online" : "Offline"],
+                  ["Updated", formatDateTime(currentAgent.availabilityUpdatedAt)],
+                ].map(([label, value], index) => (
+                  <article
+                    className={`px-4 py-4 sm:px-5 ${
+                      index < 4 ? "border-b border-border sm:border-b-0 sm:border-r" : ""
+                    }`}
+                    key={label}
+                  >
+                    <p className="text-[13px] font-medium text-muted">{label}</p>
+                    <p className="mt-2 text-[13px] font-medium text-ink">{value}</p>
+                  </article>
+                ))}
+              </section>
+
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(320px,0.95fr)_minmax(0,1.7fr)]">
+                <div className="space-y-5">
+                  <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
+                      Profile
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-5 text-muted">
+                      The agent&apos;s name and customer visibility.
                     </p>
+                    <form className="mt-5 space-y-4" onSubmit={updateAgentName}>
+                      <label className="block text-[13px] font-medium text-text">
+                        Name
+                        <input
+                          autoComplete="name"
+                          className="mt-[7px] block h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                          maxLength={100}
+                          onChange={(event) => setAgentName(event.target.value)}
+                          required
+                          value={agentName}
+                        />
+                      </label>
+                      <label className="block text-[13px] font-medium text-text">
+                        Email
+                        <input
+                          className="mt-[7px] block h-11 w-full rounded-[10px] border border-border-input bg-surface-soft px-[14px] text-[14px] text-muted outline-none"
+                          readOnly
+                          value={currentAgent.email}
+                        />
+                      </label>
+                      <button
+                        className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                        disabled={agentPending}
+                        type="submit"
+                      >
+                        {agentPending ? "Saving..." : "Save changes"}
+                      </button>
+                    </form>
+                  </section>
+
+                  <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
+                      Account status
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-5 text-muted">
+                      Inactive agents cannot sign in or receive calls.
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center gap-3">
+                      <span className="text-[14px] font-medium text-text">
+                        This account is
+                      </span>
+                      <span
+                        className={`inline-flex h-6 items-center rounded-[12px] border px-2.5 text-xs font-medium ${
+                          currentAgent.isActive
+                            ? "border-status-available-bg bg-status-available-bg text-status-available-text"
+                            : "border-status-offline-bg bg-status-offline-bg text-status-offline-text"
+                        }`}
+                      >
+                        {currentAgent.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </div>
                     <button
-                      className="mt-3 inline-flex min-h-10 items-center justify-center rounded-[10px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
+                      className={`mt-5 inline-flex h-10 items-center justify-center rounded-[10px] border px-[15px] font-sans text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55 ${
+                        currentAgent.isActive
+                          ? "border-coral-soft bg-coral-soft text-status-missed-text hover:bg-[#fbd6cc]"
+                          : "border-status-available-bg bg-status-available-bg text-status-available-text hover:bg-[#d9f2e8]"
+                      }`}
                       disabled={agentPending}
                       onClick={toggleAgentStatus}
                       type="button"
@@ -1070,89 +1282,94 @@ export default function SupervisorDashboard({
                           ? "Deactivate account"
                           : "Activate account"}
                     </button>
-                  </div>
-                </section>
+                  </section>
+                </div>
 
-                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
-                    Availability
-                  </h2>
-                  <p className="mt-1 text-[13px] leading-5 text-muted">
-                    Agents update their own availability from their dashboard.
-                  </p>
-                  <div className="mt-5 rounded-xl border border-border bg-surface-soft p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                      Current status
-                    </p>
-                    <span
-                      className={`mt-3 inline-flex rounded-full border px-3 py-1.5 text-sm font-semibold ${availabilityClasses(currentAgent.availabilityStatus)}`}
-                    >
-                      {currentAgent.availabilityStatus}
-                    </span>
-                    <p className="mt-3 text-xs text-muted">
-                      Last updated{" "}
-                      {formatDateTime(currentAgent.availabilityUpdatedAt)}
-                    </p>
-                  </div>
-                </section>
-              </div>
-
-              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+              <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
                 <div>
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
-                    Activity history
-                  </h2>
-                  <p className="mt-1 text-[13px] leading-5 text-muted">
-                    Account, profile, and availability changes for this agent.
-                  </p>
+                  <div className="px-5 py-5 sm:px-6">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
+                      Activity history
+                    </h2>
+                    <p className="mt-1 text-[13px] leading-5 text-muted">
+                      Account, profile, and availability changes for this agent.
+                    </p>
+                  </div>
                 </div>
                 {activityError && (
                   <p
                     aria-live="polite"
-                    className="mt-4 rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
+                    className="mt-4 rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text"
                     role="alert"
                   >
                     {activityError}
                   </p>
                 )}
-                <ol className="mt-5 divide-y divide-border-subtle">
-                  {isActivityLoading ? (
-                    <li
-                      aria-live="polite"
-                      className="py-6 text-center text-sm text-muted"
-                      role="status"
-                    >
-                      Loading activity...
-                    </li>
-                  ) : currentActivity.length === 0 ? (
-                    <li className="py-6 text-center text-sm text-muted">
-                      No activity has been recorded yet.
-                    </li>
-                  ) : (
-                    currentActivity.map((entry) => (
-                      <li
-                        className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-0 last:pb-0"
-                        key={entry._id}
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-ink">
-                            {activityDescription(entry)}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            By {entry.actorName}
-                          </p>
-                        </div>
-                        <time
-                          className="text-xs text-muted"
-                          dateTime={entry.createdAt}
-                        >
-                          {formatDateTime(entry.createdAt)}
-                        </time>
-                      </li>
-                    ))
-                  )}
-                </ol>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[620px] border-collapse text-left">
+                    <thead className="bg-table-header">
+                      <tr className="border-y border-border text-xs text-muted">
+                        <th className="px-5 py-3 font-medium">Action</th>
+                        <th className="px-5 py-3 font-medium">Details</th>
+                        <th className="px-5 py-3 font-medium">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {isActivityLoading ? (
+                        <tr>
+                          <td
+                            aria-live="polite"
+                            className="px-5 py-8 text-center text-[13px] text-muted"
+                            colSpan={3}
+                            role="status"
+                          >
+                            Loading activity...
+                          </td>
+                        </tr>
+                      ) : currentActivity.length === 0 ? (
+                        <tr>
+                          <td
+                            className="px-5 py-8 text-center text-[13px] text-muted"
+                            colSpan={3}
+                          >
+                            No activity has been recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        currentActivity.map((entry) => (
+                          <tr
+                            className="border-b border-row last:border-0"
+                            key={entry._id}
+                          >
+                            <td className="px-5 py-4">
+                              <span className="inline-flex items-center gap-2 text-[13px] font-medium text-ink">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${
+                                    entry.action === "availability_changed"
+                                      ? "bg-status-on-call-dot"
+                                      : entry.action === "profile_updated"
+                                        ? "bg-status-busy-dot"
+                                        : "bg-status-available-dot"
+                                  }`}
+                                />
+                                {activityActionLabel(entry.action)}
+                              </span>
+                            </td>
+                            <td className="px-5 py-4 text-[13px] text-text">
+                              {activityDetail(entry)}
+                            </td>
+                            <td className="px-5 py-4 text-xs text-muted">
+                              <time dateTime={entry.createdAt}>
+                                {formatDateTime(entry.createdAt)}
+                              </time>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4">
                   <p className="text-xs text-muted">
                     {currentActivityPagination.totalCount === 0
                       ? "No activity to display"
@@ -1161,7 +1378,7 @@ export default function SupervisorDashboard({
                   <div className="flex gap-2">
                     <button
                       aria-label="Previous activity page"
-                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
                       disabled={
                         isActivityLoading ||
                         currentActivityPagination.page <= 1
@@ -1176,7 +1393,7 @@ export default function SupervisorDashboard({
                     </button>
                     <button
                       aria-label="Next activity page"
-                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-ink hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
                       disabled={
                         isActivityLoading ||
                         currentActivityPagination.page >=
@@ -1198,62 +1415,65 @@ export default function SupervisorDashboard({
                   </div>
                 </div>
               </section>
+              </div>
             </>
           ) : null}
         </div>
       ) : (
         <>
-          <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-7">
-            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                  Supervisor dashboard
-                </p>
-                <h1 className="mt-2 text-2xl font-bold tracking-[-0.04em]">
-                  Welcome back, {user.name}
-                </h1>
-                <p className="mt-2 text-[13px] leading-5 text-muted">
-                  Live team activity and call performance for your workspace.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Link
-                  className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-4 text-sm font-semibold text-surface transition-colors hover:bg-brand-700"
-                  href="/dashboard/agents"
-                >
-                  Manage agents
-                </Link>
-                <Link
-                  className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
-                  href="/dashboard/profile"
-                >
-                  Your profile
-                </Link>
-                <button
-                  aria-label="Refresh supervisor monitoring"
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
-                  disabled={monitoringPending}
-                  onClick={() => setMonitoringRefresh((value) => value + 1)}
-                  type="button"
-                >
-                  <RefreshCw
-                    aria-hidden="true"
-                    className={`h-4 w-4 ${monitoringPending ? "animate-spin" : ""}`}
-                  />
-                  Refresh
-                </button>
-              </div>
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h1
+                className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink"
+                suppressHydrationWarning
+              >
+                {greeting}, {user.name}
+              </h1>
+              <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
+                Live team activity and call performance for your workspace.
+              </p>
             </div>
-          </section>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-xs font-medium text-text-2">
+                <span className="h-2 w-2 rounded-full bg-status-available-dot" />
+                Live · refreshes every 15 s
+              </span>
+              <Link
+                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-text transition-colors hover:bg-surface-soft"
+                href="/dashboard/notifications"
+              >
+                Send alert
+              </Link>
+              <button
+                aria-label="Refresh supervisor monitoring"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-text transition-colors hover:bg-surface-soft disabled:opacity-50"
+                disabled={monitoringPending}
+                onClick={() => setMonitoringRefresh((value) => value + 1)}
+                type="button"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`h-4 w-4 ${monitoringPending ? "animate-spin" : ""}`}
+                />
+                Refresh
+              </button>
+              <Link
+                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700"
+                href="/dashboard/agents"
+              >
+                Invite agent
+              </Link>
+            </div>
+          </div>
 
           {monitoringError ? (
             <div
-              className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-coral-soft bg-coral-soft p-4 text-sm text-status-missed-text sm:flex-row sm:items-center"
+              className="mt-5 flex flex-col justify-between gap-3 rounded-[14px] border border-coral-soft bg-coral-soft p-4 text-[13px] text-status-missed-text sm:flex-row sm:items-center"
               role="alert"
             >
               <p>{monitoringError}</p>
               <button
-                className="font-semibold underline underline-offset-2"
+                className="font-sans text-[14px] font-medium underline underline-offset-2"
                 onClick={() => setMonitoringRefresh((value) => value + 1)}
                 type="button"
               >
@@ -1263,7 +1483,7 @@ export default function SupervisorDashboard({
           ) : null}
 
           {monitoringPending && !monitoring ? (
-            <div className="mt-5 rounded-[14px] border border-border bg-surface p-8 text-center text-sm text-muted shadow-none">
+            <div className="mt-5 rounded-[14px] border border-border bg-surface p-8 text-center text-[13px] text-muted shadow-none">
               Loading live monitoring…
             </div>
           ) : null}
@@ -1272,7 +1492,7 @@ export default function SupervisorDashboard({
             <>
               <section
                 aria-label="Team monitoring summary"
-                className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                className="mt-5 grid overflow-hidden rounded-[14px] border border-border bg-surface shadow-none sm:grid-cols-2 xl:grid-cols-5"
               >
                 {[
                   {
@@ -1286,46 +1506,54 @@ export default function SupervisorDashboard({
                     detail: `${monitoring.summary.onlineAgents} agents online`,
                   },
                   {
-                    label: "Missed calls (24h)",
-                    value: monitoring.summary.missedCallsLast24Hours,
-                    detail: `${monitoring.summary.callsLast24Hours} calls in the last 24 hours`,
+                    label: "Calls · last 24 hours",
+                    value: monitoring.summary.callsLast24Hours,
+                    detail: "All call directions",
                   },
                   {
-                    label: "Call completion (7d)",
+                    label: "Missed · last 24 hours",
+                    value: monitoring.summary.missedCallsLast24Hours,
+                    detail: "Calls with missed status",
+                  },
+                  {
+                    label: "Completion · this week",
                     value: `${monitoring.summary.completionRateThisWeek}%`,
                     detail: `${monitoring.summary.completedCallsThisWeek} of ${monitoring.summary.callsThisWeek} calls completed`,
                   },
-                ].map((item) => (
+                ].map((item, index) => (
                   <article
-                    className="rounded-[14px] border border-border bg-surface p-5 shadow-none"
+                    className={`min-w-0 px-5 py-5 sm:px-[22px] ${
+                      index < 4 ? "border-b border-border sm:border-b-0 sm:border-r" : ""
+                    }`}
                     key={item.label}
                   >
-                    <p className="text-sm font-medium text-muted">
+                    <p className="text-[13px] font-medium text-text-2">
                       {item.label}
                     </p>
-                    <p className="mt-2 text-3xl font-bold tracking-[-0.04em] font-display text-ink">
+                    <p className="mt-2 text-[28px] font-medium leading-[1.2] tracking-[-0.04em] font-display text-ink">
                       {item.value}
                     </p>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                       {item.detail}
                     </p>
                   </article>
                 ))}
               </section>
 
-              <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
-                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+              <div className="mt-5 flex flex-col gap-5">
+              <div className="grid grid-cols-1 gap-5 xl:order-2 xl:grid-cols-2">
+                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                      <h2 className="font-display text-[16px] font-medium text-ink">
                         Active calls
                       </h2>
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                         Live call status and connected duration.
                       </p>
                     </div>
                     <Link
-                      className="text-xs font-semibold text-ink underline underline-offset-4"
+                      className="font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                       href="/dashboard/calls"
                     >
                       All calls
@@ -1339,12 +1567,12 @@ export default function SupervisorDashboard({
                           key={call.id}
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-ink">
+                            <p className="truncate text-[13px] font-medium text-ink">
                               {call.customer?.fullName ||
                                 (call.direction === "Outgoing"
                                   ? "Outbound call"
                                   : "Inbound call")}
-                              <span className="ml-2 text-xs font-normal text-muted">
+                              <span className="ml-2 text-xs text-muted">
                                 {call.direction}
                               </span>
                             </p>
@@ -1360,7 +1588,7 @@ export default function SupervisorDashboard({
                             </p>
                           </div>
                           <Link
-                            className="shrink-0 text-xs font-semibold text-ink underline underline-offset-4"
+                            className="shrink-0 font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                             href={`/dashboard/calls/${call.id}`}
                           >
                             View call
@@ -1369,24 +1597,24 @@ export default function SupervisorDashboard({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-5 rounded-lg bg-surface-soft p-4 text-sm text-muted">
+                    <p className="mt-5 rounded-[10px] bg-surface-soft p-4 text-[13px] text-muted">
                       No calls are active right now.
                     </p>
                   )}
                 </section>
 
-                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                      <h2 className="font-display text-[16px] font-medium text-ink">
                         Missed calls
                       </h2>
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                         Recent missed calls requiring follow-up.
                       </p>
                     </div>
                     <Link
-                      className="text-xs font-semibold text-ink underline underline-offset-4"
+                      className="font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                       href="/dashboard/calls/history"
                     >
                       Call history
@@ -1400,7 +1628,7 @@ export default function SupervisorDashboard({
                           key={call.id}
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-ink">
+                            <p className="truncate text-[13px] font-medium text-ink">
                               {call.customer?.fullName ||
                                 (call.direction === "Outgoing"
                                   ? "Outbound call"
@@ -1413,7 +1641,7 @@ export default function SupervisorDashboard({
                             </p>
                           </div>
                           <Link
-                            className="shrink-0 text-xs font-semibold text-ink underline underline-offset-4"
+                            className="shrink-0 font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                             href={`/dashboard/calls/${call.id}`}
                           >
                             Review
@@ -1422,20 +1650,21 @@ export default function SupervisorDashboard({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-5 rounded-lg bg-surface-soft p-4 text-sm text-muted">
+                    <p className="mt-5 rounded-[10px] bg-surface-soft p-4 text-[13px] text-muted">
                       No missed calls have been recorded.
                     </p>
                   )}
                 </section>
               </div>
 
-              <section className="mt-5 rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+              <div className="grid grid-cols-1 items-start gap-5 xl:order-1 xl:grid-cols-[minmax(0,2fr)_minmax(280px,0.72fr)]">
+              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                   <div>
-                    <h2 className="text-[17px] font-bold tracking-[-0.025em]">
-                      Agent performance
+                    <h2 className="font-display text-[16px] font-medium text-ink">
+                      Team
                     </h2>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                       Call activity for the last seven days, with current live
                       availability.
                     </p>
@@ -1446,15 +1675,15 @@ export default function SupervisorDashboard({
                   </p>
                 </div>
                 <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[700px] text-left text-sm">
-                    <thead>
+                  <table className="w-full min-w-[700px] text-left text-[13px]">
+                    <thead className="bg-table-header">
                       <tr className="border-b border-border text-xs text-muted">
-                        <th className="pb-3 pr-4 font-medium">Agent</th>
-                        <th className="pb-3 pr-4 font-medium">Availability</th>
-                        <th className="pb-3 pr-4 font-medium">Calls</th>
-                        <th className="pb-3 pr-4 font-medium">Completed</th>
-                        <th className="pb-3 pr-4 font-medium">Missed</th>
-                        <th className="pb-3 font-medium">Talk time</th>
+                        <th className="px-4 py-2.5 font-medium">Agent</th>
+                        <th className="px-3 py-2.5 font-medium">Availability</th>
+                        <th className="px-3 py-2.5 font-medium">Calls</th>
+                        <th className="px-3 py-2.5 font-medium">Completed</th>
+                        <th className="px-3 py-2.5 font-medium">Missed</th>
+                        <th className="px-4 py-2.5 font-medium">Talk time</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-subtle">
@@ -1468,7 +1697,7 @@ export default function SupervisorDashboard({
                           <tr key={agent.id}>
                             <td className="py-3 pr-4">
                               <Link
-                                className="font-semibold text-ink hover:underline"
+                                className="font-medium text-ink hover:underline"
                                 href={`/dashboard/agents/${agent.id}`}
                               >
                                 {agent.name}
@@ -1481,7 +1710,7 @@ export default function SupervisorDashboard({
                             </td>
                             <td className="py-3 pr-4">
                               <span
-                                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${availabilityClasses(agent.availabilityStatus)}`}
+                                className={`inline-flex h-6 items-center rounded-[12px] border px-2.5 text-xs font-medium ${availabilityClasses(agent.availabilityStatus)}`}
                               >
                                 {agent.availabilityStatus}
                               </span>
@@ -1500,25 +1729,73 @@ export default function SupervisorDashboard({
                   </table>
                 </div>
                 {monitoring.agents.length === 0 ? (
-                  <p className="mt-4 text-sm text-muted">
+                  <p className="mt-4 text-[13px] text-muted">
                     No agents are registered yet.
                   </p>
                 ) : null}
               </section>
 
+              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
+                <div>
+                  <h2 className="font-display text-[16px] font-medium text-ink">
+                    Team presence
+                  </h2>
+                  <p className="mt-1 text-[13px] leading-[1.5] text-muted">
+                    Current availability across your team.
+                  </p>
+                </div>
+                <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-surface-soft">
+                  {[
+                    { label: "Available", count: monitoring.summary.availableAgents, color: "bg-status-available-dot" },
+                    { label: "On Call", count: monitoring.summary.onCallAgents, color: "bg-status-on-call-dot" },
+                    { label: "Busy", count: monitoring.summary.busyAgents, color: "bg-status-busy-dot" },
+                    { label: "Break", count: monitoring.summary.breakAgents, color: "bg-status-break-dot" },
+                    { label: "Offline", count: monitoring.summary.offlineAgents, color: "bg-status-offline-dot" },
+                  ].map(({ label, count, color }) => (
+                    <span
+                      className={`${color} ${count > 0 ? "grow" : "w-0"}`}
+                      key={label}
+                      style={{
+                        flexGrow: count,
+                      }}
+                    />
+                  ))}
+                </div>
+                <ul className="mt-5 divide-y divide-border-subtle">
+                  {[
+                    { label: "Available", count: monitoring.summary.availableAgents, color: "bg-status-available-dot" },
+                    { label: "On Call", count: monitoring.summary.onCallAgents, color: "bg-status-on-call-dot" },
+                    { label: "Busy", count: monitoring.summary.busyAgents, color: "bg-status-busy-dot" },
+                    { label: "Break", count: monitoring.summary.breakAgents, color: "bg-status-break-dot" },
+                    { label: "Offline", count: monitoring.summary.offlineAgents, color: "bg-status-offline-dot" },
+                  ].map(({ label, count, color }) => (
+                    <li
+                      className="flex items-center gap-3 py-3 text-[13px]"
+                      key={label}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${color}`} />
+                      <span className="flex-1 text-text-2">{label}</span>
+                      <span className="font-medium text-ink">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              </div>
+              </div>
+
               <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
-                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                      <h2 className="font-display text-[16px] font-medium text-ink">
                         Recent calls
                       </h2>
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                         Recent call outcomes and recording availability.
                       </p>
                     </div>
                     <Link
-                      className="text-xs font-semibold text-ink underline underline-offset-4"
+                      className="font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                       href="/dashboard/calls/history"
                     >
                       Full history
@@ -1532,11 +1809,11 @@ export default function SupervisorDashboard({
                           key={call.id}
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-ink">
+                            <p className="truncate text-[13px] font-medium text-ink">
                               {call.customer?.fullName ||
                                 call.customer?.primaryPhone ||
                                 "Unknown caller"}
-                              <span className="ml-2 text-xs font-normal text-muted">
+                              <span className="ml-2 text-xs text-muted">
                                 {call.status}
                               </span>
                             </p>
@@ -1556,7 +1833,7 @@ export default function SupervisorDashboard({
                               </span>
                             ) : null}
                             <Link
-                              className="text-xs font-semibold text-ink underline underline-offset-4"
+                              className="font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                               href={`/dashboard/calls/${call.id}`}
                             >
                               Details
@@ -1566,24 +1843,24 @@ export default function SupervisorDashboard({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-5 rounded-lg bg-surface-soft p-4 text-sm text-muted">
+                    <p className="mt-5 rounded-[10px] bg-surface-soft p-4 text-[13px] text-muted">
                       No calls have been recorded yet.
                     </p>
                   )}
                 </section>
 
-                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+                <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                      <h2 className="font-display text-[16px] font-medium text-ink">
                         Agent activity
                       </h2>
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-[13px] leading-[1.5] text-muted">
                         Latest account, profile, and availability events.
                       </p>
                     </div>
                     <Link
-                      className="text-xs font-semibold text-ink underline underline-offset-4"
+                      className="font-sans text-[14px] font-medium text-ink underline underline-offset-4"
                       href="/dashboard/agents"
                     >
                       Team
@@ -1593,9 +1870,9 @@ export default function SupervisorDashboard({
                     <ol className="mt-4 divide-y divide-border-subtle">
                       {monitoring.activities.map((entry) => (
                         <li className="py-3" key={entry.id}>
-                          <p className="text-sm text-ink">
+                          <p className="text-[13px] text-ink">
                             <Link
-                              className="font-semibold hover:underline"
+                              className="font-medium hover:underline"
                               href={`/dashboard/agents/${entry.agentId}`}
                             >
                               {entry.agentName}
@@ -1612,7 +1889,7 @@ export default function SupervisorDashboard({
                       ))}
                     </ol>
                   ) : (
-                    <p className="mt-5 rounded-lg bg-surface-soft p-4 text-sm text-muted">
+                    <p className="mt-5 rounded-[10px] bg-surface-soft p-4 text-[13px] text-muted">
                       No agent activity has been recorded yet.
                     </p>
                   )}

@@ -3,6 +3,10 @@ import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/db/connect";
+import {
+  clearAuthAttempt,
+  consumeAuthAttempt,
+} from "@/lib/security/rate-limit";
 import AgentActivity from "@/models/AgentActivity";
 import Invitation from "@/models/Invitation";
 import User from "@/models/User";
@@ -40,11 +44,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  await connectToDatabase();
-  const now = new Date();
   const tokenHash = createHash("sha256")
     .update(parsed.data.token)
     .digest("hex");
+  const rateLimit = await consumeAuthAttempt(
+    request,
+    "invitation-accept",
+    tokenHash,
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { message: "Too many invitation attempts. Try again later." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      },
+    );
+  }
+
+  await connectToDatabase();
+  const now = new Date();
   const invitation = await Invitation.findOne({
     tokenHash,
     acceptedAt: { $exists: false },
@@ -113,6 +134,7 @@ export async function POST(request: NextRequest) {
     action: "account_created",
     newValue: "Agent account created",
   });
+  await clearAuthAttempt(request, "invitation-accept", tokenHash);
 
   return NextResponse.json(
     {

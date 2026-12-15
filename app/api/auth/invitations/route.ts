@@ -1,9 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
-import { verify } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { connectToDatabase } from "@/lib/db/connect";
+import { getAuthenticatedUser } from "@/lib/auth/session";
 import { createNotification } from "@/lib/notifications/service";
+import { getAppBaseUrl } from "@/lib/security/app-url";
+import {
+  clearAuthAttempt,
+  consumeAuthAttempt,
+} from "@/lib/security/rate-limit";
 import Invitation from "@/models/Invitation";
 import Notification from "@/models/Notification";
 import User from "@/models/User";
@@ -13,42 +17,15 @@ const invitationSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
+  if (!process.env.JWT_SECRET) {
     return NextResponse.json(
       { message: "Authentication is not configured" },
       { status: 500 },
     );
   }
 
-  const sessionToken = request.cookies.get("cb_session")?.value;
-
-  if (!sessionToken) {
-    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
-  }
-
-  let userId: string;
-
-  try {
-    const payload = verify(sessionToken, secret, {
-      issuer: "nexus-callbridge",
-      audience: "nexus-callbridge",
-    });
-
-    if (typeof payload === "string" || typeof payload.sub !== "string") {
-      throw new Error("Invalid session subject");
-    }
-
-    userId = payload.sub;
-  } catch {
-    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
-  }
-
-  await connectToDatabase();
-  const supervisor = await User.findById(userId);
-
-  if (!supervisor || !supervisor.isActive) {
+  const supervisor = await getAuthenticatedUser(request);
+  if (!supervisor) {
     return NextResponse.json({ message: "Authentication required" }, { status: 401 });
   }
 
@@ -70,6 +47,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "A valid email is required" }, { status: 400 });
   }
 
+  const rateLimit = await consumeAuthAttempt(
+    request,
+    "invitation-create",
+    `${supervisor._id.toString()}:${parsed.data.email}`,
+  );
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { message: "Too many invitation attempts. Try again later." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      },
+    );
+  }
+
   if (
     !process.env.BREVO_API_KEY ||
     !process.env.BREVO_SENDER_EMAIL ||
@@ -81,14 +75,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let appBaseUrl: URL;
-
-  try {
-    appBaseUrl = new URL(process.env.APP_URL);
-    if (appBaseUrl.protocol !== "https:" && appBaseUrl.protocol !== "http:") {
-      throw new Error("APP_URL must use HTTP or HTTPS");
-    }
-  } catch {
+  const appBaseUrl = getAppBaseUrl();
+  if (!appBaseUrl) {
     return NextResponse.json(
       { message: "Invitation email is not configured correctly" },
       { status: 500 },
@@ -179,6 +167,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  await clearAuthAttempt(
+    request,
+    "invitation-create",
+    `${supervisor._id.toString()}:${parsed.data.email}`,
+  );
   return NextResponse.json(
     { message: "Invitation sent" },
     { status: 201 },

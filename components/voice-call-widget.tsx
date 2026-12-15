@@ -656,7 +656,7 @@ export default function VoiceCallWidget() {
       {!expanded ? (
         <button
           aria-label={`Open browser phone. Status: ${deviceStatus}`}
-          className="ml-auto flex min-h-11 items-center gap-2 rounded-full border border-brand-900 bg-brand-900 px-4 text-sm font-semibold text-surface shadow-[0_8px_24px_rgba(7,21,15,0.16)] transition hover:bg-brand-700"
+          className="ml-auto flex h-10 items-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           onClick={() => setExpanded(true)}
           type="button"
         >
@@ -671,19 +671,19 @@ export default function VoiceCallWidget() {
         <section
           aria-label="Browser calling interface"
           aria-live="polite"
-          className="relative rounded-[16px] border border-border bg-surface text-text shadow-[0_12px_32px_rgba(7,21,15,0.16)]"
+          className="relative rounded-[16px] border border-border bg-surface text-text shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)]"
         >
           <header className="flex min-h-[52px] items-center justify-between gap-3 rounded-t-[15px] border-b border-border bg-surface px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-900 text-surface">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-brand-900 text-surface">
                 <Phone aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold leading-4 text-ink">
+                <p className="truncate font-display text-[16px] font-medium leading-5 text-ink">
                   WebPhone
                 </p>
                 <span
-                  className={`mt-0.5 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                  className={`mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-[12px] px-2.5 text-xs font-medium ${
                     deviceStatus === "Ready"
                       ? "bg-status-available-bg text-status-available-text"
                       : "bg-status-busy-bg text-status-busy-text"
@@ -713,7 +713,7 @@ export default function VoiceCallWidget() {
             </div>
             <button
               aria-label="Minimize calling interface"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/30 disabled:cursor-not-allowed disabled:opacity-40"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-muted transition hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
               disabled={incoming || liveCall || actionPending}
               onClick={() => setExpanded(false)}
               type="button"
@@ -732,7 +732,7 @@ export default function VoiceCallWidget() {
                   <span className="absolute left-1/2 top-[49%] h-[168px] w-[168px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-300/[0.1]" />
                   <span className="absolute left-1/2 top-[49%] h-[122px] w-[122px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-300/[0.14]" />
                 </div>
-                <p className="relative z-10 text-[11px] font-medium text-brand-300">
+                <p className="relative z-10 text-[13px] font-medium text-brand-300">
                   {incoming && callStatus === "Ringing"
                     ? "Incoming call"
                     : callConnected
@@ -745,19 +745,19 @@ export default function VoiceCallWidget() {
                         ? "Ringing..."
                         : "Calling..."}
                 </p>
-                <div className="relative z-10 mx-auto mt-2.5 grid h-[68px] w-[68px] place-items-center rounded-full border-[5px] border-brand-300/20 bg-brand-300 text-[20px] font-semibold text-brand-900 shadow-[0_0_0_4px_rgba(98,218,176,0.12)]">
+                <div className="relative z-10 mx-auto mt-2.5 grid h-[68px] w-[68px] place-items-center rounded-full border-[5px] border-brand-300/20 bg-brand-300 text-[20px] font-medium text-brand-900 shadow-[0_0_0_4px_rgba(98,218,176,0.12)]">
                   {getInitials(
                     activeCall.customer?.fullName || "Unknown caller",
                   )}
                 </div>
-                <h2 className="relative z-10 mt-2.5 truncate text-[16px] font-semibold leading-5 text-white">
+                <h2 className="relative z-10 mt-2.5 truncate font-display text-[16px] font-medium leading-5 text-white">
                   {activeCall.customer?.fullName || "Unknown caller"}
                 </h2>
-                <p className="relative z-10 mt-0.5 truncate text-[12px] text-brand-300">
+                <p className="relative z-10 mt-0.5 truncate text-[13px] text-brand-300">
                   {activeCall.phoneNumber || "Number unavailable"}
                 </p>
                 {callConnected ? (
-                  <div className="relative z-10 mt-2.5 inline-flex items-center gap-2 rounded-full border border-brand-300/15 bg-brand-300/10 px-2.5 py-1 text-[10px] font-medium text-brand-300">
+                  <div className="relative z-10 mt-2.5 inline-flex h-6 items-center gap-2 rounded-[12px] border border-brand-300/15 bg-brand-300/10 px-2.5 text-xs font-medium text-brand-300">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-300" />
                     In progress
                     <span aria-hidden="true" className="text-brand-300/50">·</span>
@@ -766,7 +766,7 @@ export default function VoiceCallWidget() {
                     </span>
                   </div>
                 ) : !isFinishedCall ? (
-                  <div className="relative z-10 mx-auto mt-3 flex max-w-[220px] items-center justify-center gap-2 text-[9px] text-brand-300/70">
+                  <div className="relative z-10 mx-auto mt-3 flex max-w-[220px] items-center justify-center gap-2 text-[11px] text-brand-300/70">
                     <span
                       className={
                         callStatus === "Initiating" || callStatus === "Ringing"
@@ -795,7 +795,7 @@ export default function VoiceCallWidget() {
             {incoming && callStatus === "Ringing" ? (
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-700 px-3 text-[13px] font-semibold text-surface transition hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/30 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-brand-700 px-[15px] font-sans text-[14px] font-medium text-surface transition hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={actionPending}
                   onClick={() => currentCallRef.current?.accept()}
                   type="button"
@@ -804,7 +804,7 @@ export default function VoiceCallWidget() {
                   Answer
                 </button>
                 <button
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-coral-soft bg-coral-soft px-3 text-[13px] font-semibold text-status-missed-text transition hover:border-accent-coral hover:bg-accent-coral hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/30 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-coral-soft bg-coral-soft px-[15px] font-sans text-[14px] font-medium text-status-missed-text transition hover:border-accent-coral hover:bg-accent-coral hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={actionPending}
                   onClick={() => void rejectIncomingCall()}
                   type="button"
@@ -812,13 +812,13 @@ export default function VoiceCallWidget() {
                   <PhoneOff aria-hidden="true" className="h-4 w-4" />
                   Reject
                 </button>
-                <p className="col-span-2 text-center text-[10px] text-muted">
+                <p className="col-span-2 text-center text-xs text-muted">
                   Answering sets your status to On Call.
                 </p>
               </div>
             ) : liveCall ? (
               <button
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-accent-coral px-3 text-[13px] font-semibold text-white transition hover:bg-accent-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-accent-coral px-[15px] font-sans text-[14px] font-medium text-white transition hover:bg-accent-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={actionPending}
                 onClick={() => void endCall()}
                 type="button"
@@ -829,7 +829,7 @@ export default function VoiceCallWidget() {
             ) : null}
             {callConnected && (
               <details className="group rounded-[10px] border border-border bg-surface">
-                <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between px-3 text-[11px] font-medium text-text-2 marker:content-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+                <summary className="flex h-10 cursor-pointer list-none items-center justify-between px-3 text-[13px] font-medium text-text-2 marker:content-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
                   Call keypad
                   <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
                 </summary>
@@ -863,7 +863,7 @@ export default function VoiceCallWidget() {
                   disabled={actionPending}
                 />
                 <button
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-brand-900 px-3 text-[13px] font-semibold text-surface transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/30 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={
                     twilioConfigured !== true ||
                     deviceStatus !== "Ready" ||
@@ -879,7 +879,7 @@ export default function VoiceCallWidget() {
                       ? "Call"
                       : `${agentAvailability} — calls paused`}
                 </button>
-                <p className="text-center text-[10px] leading-4 text-muted">
+                <p className="text-center text-xs leading-[1.5] text-muted">
                   {twilioConfigured === false
                     ? "Twilio is not configured. Configure Twilio to place calls."
                     : "Set your status to Available and connect the browser phone to call."}
@@ -888,7 +888,7 @@ export default function VoiceCallWidget() {
             </div>
           )}
             {deviceStatus === "Unavailable" && !error && (
-              <p className="m-3.5 mt-0 rounded-lg border border-status-busy-bg bg-status-busy-bg px-3 py-2 text-xs text-status-busy-text">
+              <p className="m-3.5 mt-0 rounded-[10px] border border-status-busy-bg bg-status-busy-bg px-3 py-2 text-[13px] text-status-busy-text">
                 {twilioConfigured === false
                   ? "Twilio calling is not configured on the server."
                   : "Browser calling is unavailable. Check Twilio configuration and reload this page."}

@@ -92,7 +92,8 @@ interface Pagination {
 }
 
 const fieldClass =
-  "mt-1.5 block h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15";
+  "mt-[7px] block h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15";
+const labelClass = "block text-[13px] font-medium text-text";
 const statuses = ["New", "Active", "Inactive", "Follow-up Required"] as const;
 
 function customerInitials(name: string) {
@@ -496,7 +497,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
     >
       <div className="space-y-4">
         <Link
-          className="inline-flex min-h-8 items-center gap-1.5 text-[11px] font-medium text-text-2 transition hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          className="inline-flex h-10 items-center gap-1.5 font-sans text-[14px] font-medium text-text-2 transition hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           href="/dashboard/customers"
         >
           <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
@@ -506,23 +507,23 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
         {currentCustomer && (
           <section className="flex flex-col gap-4 rounded-[14px] border border-border bg-surface p-4 shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-100 text-[12px] font-semibold text-brand-900">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-100 text-[13px] font-medium text-brand-900">
                 {customerInitials(currentCustomer.fullName || "Customer")}
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-[18px] font-semibold leading-5 tracking-[-0.025em] text-ink">
+                  <h1 className="truncate text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
                     {currentCustomer.fullName || "Customer details"}
                   </h1>
                   <span
-                    className={`before:mr-1.5 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full ${customerStatusTone(currentCustomer.status, currentCustomer.isArchived)} inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold`}
+                    className={`before:mr-1.5 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full ${customerStatusTone(currentCustomer.status, currentCustomer.isArchived)} inline-flex h-6 items-center whitespace-nowrap rounded-[12px] px-2.5 text-xs font-medium`}
                   >
                     {currentCustomer.isArchived
                       ? "Archived"
                       : currentCustomer.status}
                   </span>
                 </div>
-                <p className="mt-1 truncate text-[10px] text-muted">
+                <p className="mt-1 truncate text-xs text-muted">
                   {currentCustomer.assignedAgent
                     ? `Assigned to ${currentCustomer.assignedAgent.name}`
                     : "Unassigned"}{" "}
@@ -547,7 +548,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                 </>
               )}
               <button
-                className="inline-flex min-h-9 items-center rounded-[9px] border border-border bg-surface px-3 text-[11px] font-semibold text-text transition hover:bg-surface-soft disabled:opacity-50"
+                className="inline-flex h-10 items-center rounded-[10px] border border-border bg-surface px-[15px] font-sans text-[14px] font-medium text-text transition hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50"
                 disabled={archiving}
                 onClick={() => void changeArchive()}
                 type="button"
@@ -565,7 +566,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
         {loadError && (
           <p
             aria-live="polite"
-            className="rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
+            className="rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
             role="alert"
           >
             {loadError}
@@ -575,7 +576,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
         {loading && !currentCustomer ? (
           <div
             aria-label="Loading customer"
-            className="rounded-[14px] border border-border bg-surface p-8 text-center text-sm text-muted"
+            className="rounded-[14px] border border-border bg-surface p-8 text-center text-[13px] text-muted"
             role="status"
           >
             Loading customer...
@@ -589,10 +590,10 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[14px] font-semibold tracking-[-0.02em] text-ink">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
                     Customer information
                   </h2>
-                  <p className="mt-1 text-[10px] text-muted">
+                  <p className="mt-1 text-xs text-muted">
                     Created {new Date(currentCustomer.createdAt).toLocaleString()} ·{" "}
                     {currentCustomer.creationSource} record
                   </p>
@@ -600,7 +601,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
               </div>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block text-[10px] font-semibold text-text">
+                <label className={labelClass}>
                   Full name
                   <input
                     autoComplete="name"
@@ -612,7 +613,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                     value={fullName}
                   />
                 </label>
-                <label className="block text-[10px] font-semibold text-text">
+                <label className={labelClass}>
                   Email
                   <input
                     autoComplete="email"
@@ -668,7 +669,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                     </p>
                   )}
                 </div>
-                <label className="block text-[10px] font-semibold text-text">
+                <label className={labelClass}>
                   Company
                   <input
                     autoComplete="organization"
@@ -679,7 +680,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                     value={company}
                   />
                 </label>
-                <label className="block text-[10px] font-semibold text-text">
+                <label className={labelClass}>
                   Customer status
                   <select
                     className={fieldClass}
@@ -696,11 +697,11 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[10px] font-semibold text-text sm:col-span-2">
+                <label className={`${labelClass} sm:col-span-2`}>
                   Address
                   <textarea
                     autoComplete="street-address"
-                    className="mt-1.5 block min-h-20 w-full rounded-[10px] border border-border-input bg-surface px-3 py-2.5 text-[12px] text-ink outline-none transition focus:border-brand-700 focus:ring-4 focus:ring-brand-700/15 disabled:bg-surface-soft"
+                    className="mt-[7px] block min-h-20 w-full rounded-[10px] border border-border-input bg-surface px-[14px] py-2.5 text-[14px] text-ink outline-none transition focus:border-brand-700 focus:ring-4 focus:ring-brand-700/15 disabled:bg-surface-soft"
                     disabled={currentCustomer.isArchived}
                     maxLength={500}
                     onChange={(event) => setAddress(event.target.value)}
@@ -708,7 +709,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                   />
                 </label>
                 {user.role === "supervisor" && (
-                  <label className="block text-[10px] font-semibold text-text sm:col-span-2">
+                  <label className={`${labelClass} sm:col-span-2`}>
                     Assigned agent
                     <select
                       className={fieldClass}
@@ -746,13 +747,13 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
               )}
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
                 <button
-                  className="inline-flex min-h-9 items-center justify-center rounded-[9px] border border-brand-900 bg-brand-900 px-4 text-[11px] font-semibold text-surface transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                   disabled={saving || currentCustomer.isArchived}
                   type="submit"
                 >
                   {saving ? "Saving..." : "Save customer"}
                 </button>
-                <span className="text-[10px] text-muted">
+                <span className="text-xs text-muted">
                   Last updated {new Date(currentCustomer.updatedAt).toLocaleString()}
                 </span>
               </div>
@@ -761,7 +762,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
             <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
                     Call and interaction history
                   </h2>
                   <p className="mt-1 text-[13px] text-muted">
@@ -774,7 +775,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
               {callError && (
                 <p
                   aria-live="polite"
-                  className="mt-4 rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
+                  className="mt-4 rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
                   role="alert"
                 >
                   {callError}
@@ -784,13 +785,13 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                 {callsLoading ? (
                   <p
                     aria-live="polite"
-                    className="py-6 text-center text-sm text-muted"
+                    className="py-6 text-center text-[13px] text-muted"
                     role="status"
                   >
                     Loading call history...
                   </p>
                 ) : calls.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted">
+                  <p className="py-6 text-center text-[13px] text-muted">
                     No call records yet. Log a call to add it to this history.
                   </p>
                 ) : (
@@ -813,7 +814,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                             )}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-ink">
+                            <p className="text-[13px] font-medium text-ink">
                               {call.direction} call · {call.status}
                             </p>
                             <p className="mt-1 text-xs text-muted">
@@ -827,17 +828,17 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                             {call.callOutcome && (
-                              <span className="rounded-full bg-surface-soft px-2.5 py-1 text-[11px] font-medium text-text">
+                              <span className="inline-flex h-6 items-center rounded-[12px] bg-surface-soft px-2.5 text-xs font-medium text-text">
                                 Outcome: {call.callOutcome}
                               </span>
                             )}
                             {call.disposition && (
-                              <span className="rounded-full bg-status-outgoing-bg px-2.5 py-1 text-[11px] font-medium text-status-outgoing-text">
+                              <span className="inline-flex h-6 items-center rounded-[12px] bg-status-outgoing-bg px-2.5 text-xs font-medium text-status-outgoing-text">
                                 {call.disposition}
                               </span>
                             )}
                             {call.followUpRequired && (
-                              <span className="rounded-full bg-status-busy-bg px-2.5 py-1 text-[11px] font-medium text-status-busy-text">
+                              <span className="inline-flex h-6 items-center rounded-[12px] bg-status-busy-bg px-2.5 text-xs font-medium text-status-busy-text">
                                 Follow-up
                                 {call.followUpAt
                                   ? ` · ${new Date(call.followUpAt).toLocaleString()}`
@@ -846,13 +847,13 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                             )}
                             </div>
                             {call.notes && (
-                            <p className="mt-2 whitespace-pre-wrap text-sm text-text">
+                            <p className="mt-2 whitespace-pre-wrap text-[13px] text-text">
                               {call.notes}
                             </p>
                             )}
                             {call.customerFeedback && (
-                            <p className="mt-2 whitespace-pre-wrap text-sm text-text">
-                              <span className="font-semibold">
+                            <p className="mt-2 whitespace-pre-wrap text-[13px] text-text">
+                              <span className="font-medium">
                                 Customer feedback:{" "}
                               </span>
                               {call.customerFeedback}
@@ -883,7 +884,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                         />
                       )}
                       <Link
-                        className="mt-2 inline-flex text-xs font-semibold text-text underline decoration-border underline-offset-4 hover:text-ink"
+                        className="mt-2 inline-flex font-sans text-[14px] font-medium text-text underline decoration-border underline-offset-4 hover:text-ink"
                         href={`/dashboard/calls/${call.id}`}
                       >
                         View call details
@@ -900,7 +901,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                   </p>
                   <div className="flex gap-2">
                     <button
-                      className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-45"
+                      className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-45"
                       disabled={callsLoading || callPagination.page <= 1}
                       onClick={() =>
                         setCallPage((page) => Math.max(1, page - 1))
@@ -910,7 +911,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                       Previous
                     </button>
                     <button
-                      className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold disabled:opacity-45"
+                      className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-45"
                       disabled={
                         callsLoading ||
                         callPagination.page >= callPagination.totalPages
@@ -932,7 +933,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
             </div>
             <section className="rounded-[14px] border border-border bg-surface p-4 shadow-none sm:p-5">
               <div>
-                <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                <h2 className="font-display text-[16px] font-medium text-ink">
                   Interaction notes
                 </h2>
                 <p className="mt-1 text-[13px] text-muted">
@@ -941,12 +942,12 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
               </div>
               <form className="mt-4 space-y-3" onSubmit={addInteractionNote}>
                 <label
-                  className="block text-[13px] font-semibold text-text"
+                  className="block text-[13px] font-medium text-text"
                   htmlFor="customer-interaction-note"
                 >
                   Note
                   <textarea
-                    className="mt-1.5 block min-h-24 w-full rounded-[10px] border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15 disabled:bg-surface-soft"
+                    className="mt-[7px] block min-h-24 w-full rounded-[10px] border border-border-input bg-surface px-[14px] py-2.5 text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15 disabled:bg-surface-soft"
                     disabled={currentCustomer.isArchived || notePending}
                     id="customer-interaction-note"
                     maxLength={5000}
@@ -960,7 +961,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                     Notes are visible to the supervisor and assigned agent.
                   </p>
                   <button
-                    className="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-4 text-sm font-semibold text-surface hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+                    className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                     disabled={
                       currentCustomer.isArchived ||
                       notePending ||
@@ -975,7 +976,7 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
               {notesLoadError && (
                 <p
                   aria-live="polite"
-                  className="mt-4 rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
+                  className="mt-4 rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] text-text"
                   role="alert"
                 >
                   {notesLoadError}
@@ -985,20 +986,20 @@ function CustomerProfileContent({ user }: { user: DashboardUser }) {
                 {notesLoading ? (
                   <li
                     aria-live="polite"
-                    className="py-6 text-center text-sm text-muted"
+                    className="py-6 text-center text-[13px] text-muted"
                     role="status"
                   >
                     Loading notes...
                   </li>
                 ) : currentNotes.length === 0 ? (
-                  <li className="py-6 text-center text-sm text-muted">
+                  <li className="py-6 text-center text-[13px] text-muted">
                     No interaction notes yet.
                   </li>
                 ) : (
                   currentNotes.map((note) => (
                     <li className="py-4 first:pt-0 last:pb-0" key={note.id}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <p className="whitespace-pre-wrap text-sm text-ink">
+                        <p className="whitespace-pre-wrap text-[13px] text-ink">
                           {note.body}
                         </p>
                         <time

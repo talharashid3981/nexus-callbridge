@@ -168,6 +168,13 @@ function formatRelativeTime(value: string | null) {
   return `${Math.floor(elapsedHours / 24)} day ago`;
 }
 
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 function formatDueStatus(value: string | null) {
   if (!value) return "Time not set";
   const minutes = Math.ceil((new Date(value).getTime() - Date.now()) / 60_000);
@@ -386,7 +393,7 @@ function CallsTrendChart({
           ))}
         </svg>
       ) : (
-        <p className="grid min-h-48 place-items-center text-sm text-muted">
+        <p className="grid min-h-48 place-items-center text-[13px] text-muted">
           No call activity for this period.
         </p>
       )}
@@ -431,6 +438,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
   const [dashboardRetry, setDashboardRetry] = useState(0);
   const [callClock, setCallClock] = useState(0);
   const [dashboardError, setDashboardError] = useState("");
+  const [greeting] = useState(getTimeGreeting);
   const displayedAvailability = getEffectiveAgentAvailabilityStatus(
     availabilityStatus,
     isOnline,
@@ -946,7 +954,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
               availabilityUpdatedAt,
             ).toLocaleString()}`}
             data-availability-trigger=""
-            className={`inline-flex h-9 min-w-[132px] items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 text-[12px] font-medium transition-[border-color,box-shadow] hover:border-brand-700/50 focus:border-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-700/15 disabled:cursor-not-allowed disabled:opacity-75 ${availabilityTone} ${
+            className={`inline-flex h-11 min-w-[132px] items-center gap-2 rounded-[10px] border border-border bg-surface px-[14px] font-sans text-[14px] font-medium transition-[border-color,box-shadow] hover:border-brand-700/50 focus:border-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-700/15 disabled:cursor-not-allowed disabled:opacity-75 ${availabilityTone} ${
               availabilityStatus === "On Call" || !isOnline
                 ? "cursor-not-allowed"
                 : "cursor-pointer"
@@ -985,7 +993,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
           {isMenuOpen && (
             <div
               aria-label="Availability status options"
-              className="absolute left-0 top-[calc(100%+8px)] z-50 min-w-full w-[176px] rounded-xl border border-border bg-surface p-1.5 shadow-[0_8px_24px_rgba(7,21,15,0.12)]"
+              className="absolute left-0 top-[calc(100%+8px)] z-50 min-w-full w-[176px] rounded-[12px] border border-border bg-surface p-1.5 shadow-[0_18px_40px_-18px_rgba(5,54,33,.20)]"
               id={`${id}-options`}
               role="listbox"
             >
@@ -1000,7 +1008,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                 return (
                   <button
                     aria-selected={isSelected}
-                    className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-700 ${
+                    className={`flex h-11 w-full items-center gap-2 rounded-[10px] px-[14px] text-left font-sans text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-700 ${
                       isSelected
                         ? "bg-brand-100 text-brand-900"
                         : "text-text hover:bg-surface-soft"
@@ -1067,7 +1075,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
         </div>
         <button
           aria-label="Save availability"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-border bg-surface text-text-2 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-surface text-text-2 transition-colors hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
           disabled={
             availabilityPending ||
             !isOnline ||
@@ -1092,7 +1100,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
     >
       {isProfilePage ? (
         <>
-          <section className="relative isolate overflow-hidden rounded-[16px] bg-brand-900 px-5 py-6 text-surface shadow-none sm:px-7 sm:py-8">
+          <section className="relative isolate overflow-hidden rounded-[14px] bg-brand-900 px-5 py-6 text-surface shadow-none sm:px-[22px] sm:py-5">
             <svg
               aria-hidden="true"
               className="pointer-events-none absolute -right-4 -top-10 h-64 w-[55%] opacity-20"
@@ -1116,29 +1124,29 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
               <div
                 aria-hidden="true"
-                className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full border-4 border-surface/25 bg-surface text-2xl font-bold text-brand-900 shadow-sm"
+                className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full border-4 border-surface/25 bg-surface text-[28px] font-medium text-brand-900 shadow-sm"
               >
                 {profileInitials}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-surface/70">
+                <p className="text-xs font-medium text-surface/70">
                   Account profile
                 </p>
-                <h1 className="mt-1 text-2xl font-bold tracking-[-0.04em] sm:text-[28px]">
+                <h1 className="mt-1 text-[27px] font-medium leading-[1.2] tracking-[-0.03em]">
                   Welcome, {user.name}
                 </h1>
-                <p className="mt-1 text-sm text-surface/80">{user.email}</p>
+                <p className="mt-1 text-[13px] text-surface/80">{user.email}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-surface/15 px-3 py-1 text-xs font-semibold capitalize">
+                  <span className="rounded-full bg-surface/15 px-3 py-1 text-xs font-medium capitalize">
                     {user.role}
                   </span>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-surface/15 px-3 py-1 text-xs font-semibold">
+                  <span className="inline-flex h-6 items-center gap-2 rounded-full bg-surface/15 px-3 text-xs font-medium">
                     <span className={`h-2 w-2 rounded-full ${availabilityDotTone}`} />
                     {displayedAvailability}
                   </span>
                 </div>
               </div>
-              <p className="max-w-xs text-sm leading-6 text-surface/75 sm:ml-auto">
+              <p className="max-w-xs text-[13px] leading-[1.5] text-surface/75 sm:ml-auto">
                 Manage your workspace profile and password.
               </p>
             </div>
@@ -1146,9 +1154,9 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
 
           <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
             <div className="space-y-5">
-              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                 <div className="border-b border-border pb-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
                     Profile
                   </h2>
                   <p className="mt-1 text-[13px] leading-5 text-muted">
@@ -1157,27 +1165,27 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                   </p>
                 </div>
                 <form className="mt-5 space-y-4" onSubmit={updateProfile}>
-                  <label className="block text-[13px] font-semibold text-text">
+                  <label className="block text-[13px] font-medium text-text">
                     Name
                     <input
                       autoComplete="name"
-                      className="mt-[7px] block h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                      className="mt-[7px] block h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                       maxLength={100}
                       onChange={(event) => setName(event.target.value)}
                       required
                       value={name}
                     />
                   </label>
-                  <label className="block text-[13px] font-semibold text-text">
+                  <label className="block text-[13px] font-medium text-text">
                     Email
                     <input
-                      className="mt-[7px] block h-11 w-full rounded-[10px] border border-border bg-surface-soft px-3 text-ink outline-none read-only:text-muted focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                      className="mt-[7px] block h-11 w-full rounded-[10px] border border-border-input bg-surface-soft px-[14px] text-[14px] text-ink outline-none read-only:text-muted focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                       readOnly
                       value={user.email}
                     />
                   </label>
                   <button
-                    className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-[18px] text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
+                    className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                     disabled={profilePending}
                     type="submit"
                   >
@@ -1186,9 +1194,9 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                 </form>
               </section>
 
-              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                 <div className="border-b border-border pb-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                  <h2 className="font-display text-[16px] font-medium text-ink">
                     Change password
                   </h2>
                   <p className="mt-1 text-[13px] leading-5 text-muted">
@@ -1198,7 +1206,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                 <form className="mt-5 space-y-4" onSubmit={changePassword}>
                   <div>
                     <label
-                      className="block text-[13px] font-semibold text-text"
+                      className="block text-[13px] font-medium text-text"
                       htmlFor="profile-current-password"
                     >
                       Current password
@@ -1206,7 +1214,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     <div className="relative mt-[7px]">
                       <input
                         autoComplete="current-password"
-                        className="block h-11 w-full rounded-[10px] border border-border bg-surface px-3 pr-11 text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                        className="block h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] pr-11 text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                         id="profile-current-password"
                         onChange={(event) => setCurrentPassword(event.target.value)}
                         required
@@ -1229,7 +1237,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                   </div>
                   <div>
                     <label
-                      className="block text-[13px] font-semibold text-text"
+                      className="block text-[13px] font-medium text-text"
                       htmlFor="profile-new-password"
                     >
                       New password
@@ -1237,7 +1245,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     <div className="relative mt-[7px]">
                       <input
                         autoComplete="new-password"
-                        className="block h-11 w-full rounded-[10px] border border-border bg-surface px-3 pr-11 text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
+                        className="block h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] pr-11 text-[14px] text-ink outline-none focus:border-brand-700 focus:outline-4 focus:outline-brand-700/15"
                         id="profile-new-password"
                         minLength={8}
                         onChange={(event) => setNewPassword(event.target.value)}
@@ -1260,9 +1268,9 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     </div>
                   </div>
                   {passwordMessage && (
-                    <div className="rounded-lg border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text">
+                    <div className="rounded-[10px] border border-border bg-surface-soft px-3 py-2.5 text-[13px] leading-5 text-text">
                       <Link
-                        className="text-[13px] font-semibold text-ink-secondary underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15"
+                        className="text-[13px] font-medium text-ink-secondary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                         href="/login"
                       >
                         Go to sign in
@@ -1270,7 +1278,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     </div>
                   )}
                   <button
-                    className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-[18px] text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
+                    className="inline-flex h-10 items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                     disabled={passwordPending}
                     type="submit"
                   >
@@ -1280,9 +1288,9 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
               </section>
             </div>
 
-            <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:p-6">
+            <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
               <div className="border-b border-border pb-4">
-                <h2 className="text-[17px] font-bold tracking-[-0.025em]">
+                <h2 className="font-display text-[16px] font-medium text-ink">
                   Availability
                 </h2>
                 <p className="mt-1 text-[13px] leading-5 text-muted">
@@ -1317,7 +1325,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     return (
                       <button
                         aria-pressed={isSelected}
-                        className={`flex min-h-[54px] w-full items-center gap-3 rounded-xl border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
+                        className={`flex h-10 w-full items-center gap-3 rounded-[10px] border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
                           isSelected
                             ? "border-brand-700 bg-brand-50"
                             : "border-border bg-surface hover:bg-surface-soft"
@@ -1328,11 +1336,11 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                         type="button"
                       >
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotTone}`} />
-                        <span className="flex-1 text-sm font-semibold text-text">
+                        <span className="flex-1 text-[14px] font-medium text-text">
                           {status}
                         </span>
                         {isAutomatic ? (
-                          <span className="rounded-full bg-surface-soft px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                          <span className="inline-flex h-6 items-center rounded-full bg-surface-soft px-2.5 text-xs font-medium text-muted">
                             Automatic
                           </span>
                         ) : null}
@@ -1351,7 +1359,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                   })}
                 </div>
                 <button
-                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-foreground bg-brand-900 px-4 text-sm font-semibold text-surface transition-colors hover:border-ink-secondary hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-700/15 disabled:cursor-not-allowed disabled:opacity-55"
+                  className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-surface shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
                   disabled={
                     availabilityPending ||
                     !isOnline ||
@@ -1369,10 +1377,13 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
         <div className="space-y-4 sm:space-y-5">
           <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[23px]">
-                Good morning, {user.name}
+              <h1
+                className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink"
+                suppressHydrationWarning
+              >
+                {greeting}, {user.name}
               </h1>
-              <p className="mt-1 text-[12px] leading-5 text-text-2">
+              <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
                 Your recent call activity and follow-ups at a glance.
               </p>
             </div>
@@ -1381,12 +1392,12 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
 
           {dashboardError && (
             <div
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-coral-soft bg-coral-soft px-4 py-3 text-[13px] text-status-missed-text"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-coral-soft bg-coral-soft px-4 py-3 text-[13px] text-status-missed-text"
               role="alert"
             >
               <span>{dashboardError}</span>
               <button
-                className="min-h-9 rounded-lg px-3 font-semibold underline underline-offset-2"
+                className="h-10 rounded-[10px] px-[15px] font-sans text-[14px] font-medium underline underline-offset-2"
                 onClick={() => setDashboardRetry((retry) => retry + 1)}
                 type="button"
               >
@@ -1431,7 +1442,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
               },
             ].map((metric, index) => (
               <article
-                className={`min-w-0 border-border px-4 py-4 sm:px-5 ${
+                className={`min-w-0 border-border px-5 py-5 sm:px-[22px] ${
                   index < 4 ? "lg:border-r" : ""
                 } ${
                   index % 2 === 0 && index < 4
@@ -1442,7 +1453,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                 }`}
                 key={metric.label}
               >
-                <p className="text-[11px] font-medium text-text-2">
+                <p className="text-[13px] font-medium text-text-2">
                   {metric.label}
                 </p>
                 {dashboardLoading && !dashboardData ? (
@@ -1452,31 +1463,31 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     role="status"
                   />
                 ) : (
-                  <p className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.04em] text-ink font-display">
+                  <p className="mt-1 text-[28px] font-medium leading-[1.2] tracking-[-0.04em] text-ink font-display">
                     {metric.value ?? "—"}
                   </p>
                 )}
-                <p className="mt-1 text-[11px] text-muted">{metric.detail}</p>
+                <p className="mt-1 text-[13px] leading-[1.5] text-muted">{metric.detail}</p>
               </article>
             ))}
           </section>
 
-              <section className="rounded-[14px] border border-border bg-surface p-4 shadow-none sm:p-5">
+              <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-100 text-brand-900">
+                    <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-brand-100 text-brand-900">
                       <TrendingUp
                         aria-hidden="true"
                         className="h-[18px] w-[18px]"
                       />
                     </span>
                     <div>
-                      <h2 className="text-[16px] font-semibold text-ink">
+                      <h2 className="font-display text-[16px] font-medium text-ink">
                         {dashboardRange === "7D"
                           ? "Calls this week"
                           : "Call activity"}
                       </h2>
-                      <p className="mt-0.5 text-[11px] text-muted">
+                      <p className="mt-0.5 text-[13px] leading-[1.5] text-muted">
                         Incoming and outgoing call activity
                       </p>
                     </div>
@@ -1484,13 +1495,13 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <div
                       aria-label="Calls chart period"
-                      className="inline-flex shrink-0 whitespace-nowrap rounded-full border border-border bg-surface-soft p-0.5"
+                      className="inline-flex shrink-0 whitespace-nowrap rounded-[12px] border border-border bg-surface-soft p-1"
                       role="group"
                     >
                       {(["7D", "30D", "12W"] as const).map((range) => (
                         <button
                           aria-pressed={dashboardRange === range}
-                          className={`min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                          className={`h-10 rounded-[10px] px-3 font-sans text-[14px] font-medium transition-colors ${
                             dashboardRange === range
                               ? "bg-brand-900 text-white"
                               : "text-text-2 hover:text-ink"
@@ -1503,7 +1514,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                         </button>
                       ))}
                     </div>
-                    <span className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 text-[11px] font-medium text-text-2">
+                    <span className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-3 font-sans text-[14px] font-medium text-text-2">
                       <CalendarDays
                         aria-hidden="true"
                         className="h-3.5 w-3.5"
@@ -1513,7 +1524,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-text-2">
+                <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px] text-text-2">
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-chart-incoming" />
                     Incoming
@@ -1538,17 +1549,17 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
               </section>
 
               <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
-                <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+                <div className="flex items-center justify-between gap-3 border-b border-border px-[22px] py-[18px]">
                   <div>
-                    <h2 className="text-[15px] font-semibold text-ink">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
                       Recent calls
                     </h2>
-                    <p className="mt-0.5 text-[11px] text-muted">
+                    <p className="mt-0.5 text-[13px] leading-[1.5] text-muted">
                       Your latest call records
                     </p>
                   </div>
                   <Link
-                    className="text-[11px] font-semibold text-brand-700 hover:text-brand-900"
+                    className="font-sans text-[14px] font-medium text-brand-700 hover:text-brand-900"
                     href="/dashboard/calls"
                   >
                     View all calls
@@ -1556,8 +1567,8 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[690px] border-collapse text-left">
-                    <thead className="bg-surface-soft/70">
-                      <tr className="text-[10px] font-medium text-muted">
+                    <thead className="bg-table-header">
+                      <tr className="text-xs font-medium text-muted">
                         <th className="px-4 py-2.5 font-medium sm:px-5">Customer</th>
                         <th className="px-3 py-2.5 font-medium">Direction</th>
                         <th className="px-3 py-2.5 font-medium">Status</th>
@@ -1588,7 +1599,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                               : "bg-status-offline-bg text-status-offline-text";
                         return (
                           <tr
-                            className="text-[11px] text-text"
+                            className="text-[13px] text-text"
                             key={call.id}
                           >
                             <td className="px-4 py-3 sm:px-5">
@@ -1600,15 +1611,15 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                                     : `/dashboard/calls/${call.id}`
                                 }
                               >
-                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-[9px] font-semibold text-brand-900">
+                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-medium text-brand-900">
                                   {getCustomerInitials(customerName)}
                                 </span>
                                 <span className="min-w-0">
-                                  <span className="block truncate font-semibold">
+                                  <span className="block truncate font-medium">
                                     {customerName}
                                   </span>
                                   {call.customer && (
-                                    <span className="mt-0.5 block text-[10px] text-muted">
+                                    <span className="mt-0.5 block text-xs text-muted">
                                       {otherPartyNumber}
                                     </span>
                                   )}
@@ -1617,7 +1628,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                             </td>
                             <td className="px-3 py-3">
                               <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                                className={`inline-flex h-6 items-center gap-1.5 rounded-[12px] px-2.5 text-xs font-medium ${
                                   call.direction === "Incoming"
                                     ? "bg-status-on-call-bg text-status-on-call-text"
                                     : "bg-status-outgoing-bg text-status-outgoing-text"
@@ -1635,7 +1646,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                             </td>
                             <td className="px-3 py-3">
                               <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone}`}
+                                className={`inline-flex h-6 items-center gap-1.5 rounded-[12px] px-2.5 text-xs font-medium ${statusTone}`}
                               >
                                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                                 {call.status}
@@ -1669,7 +1680,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                       {!dashboardLoading && !recentCalls.length && (
                         <tr>
                           <td
-                            className="px-5 py-10 text-center text-sm text-muted"
+                            className="px-5 py-10 text-center text-[13px] text-muted"
                             colSpan={6}
                           >
                             No calls have been recorded yet.
@@ -1679,7 +1690,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                       {dashboardLoading && !dashboardData && (
                         <tr>
                           <td
-                            className="px-5 py-10 text-center text-sm text-muted"
+                            className="px-5 py-10 text-center text-[13px] text-muted"
                             colSpan={6}
                           >
                             Loading recent calls…
@@ -1694,16 +1705,16 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
 
             <aside className="min-w-0 space-y-4">
               <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
-                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-[22px] py-[18px]">
                   <div>
-                    <h2 className="text-[14px] font-semibold text-ink">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
                     Follow-ups due today
                     </h2>
-                    <p className="mt-0.5 text-[11px] text-muted">
+                    <p className="mt-0.5 text-[13px] leading-[1.5] text-muted">
                     Callbacks scheduled for today
                     </p>
                   </div>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-xs text-muted">
                     {followUpCalls.length} of{" "}
                     {dashboardMetrics?.followUpsRequired ?? "—"}
                   </span>
@@ -1717,12 +1728,12 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                         className="flex items-center gap-2.5 px-4 py-3"
                         key={call.id}
                       >
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-[10px] font-semibold text-brand-900">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-medium text-brand-900">
                           {getCustomerInitials(customerName)}
                         </span>
                         <div className="min-w-0 flex-1">
                           <Link
-                            className="block truncate text-[12px] font-semibold text-ink hover:text-brand-700"
+                            className="block truncate text-[13px] font-medium text-ink hover:text-brand-700"
                             href={
                               call.customer
                                 ? `/dashboard/customers/${call.customer.id}`
@@ -1731,17 +1742,17 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                           >
                             {customerName}
                           </Link>
-                          <p className="mt-0.5 truncate text-[10px] text-text-2">
+                          <p className="mt-0.5 truncate text-xs text-text-2">
                             {call.callRegarding || call.disposition || "Follow-up"}{" "}
                             · {formatCallTime(call.followUpAt)}
                           </p>
-                          <p className="mt-0.5 text-[10px] font-medium text-accent-orange">
+                          <p className="mt-0.5 text-xs font-medium text-accent-orange">
                             {formatDueStatus(call.followUpAt)}
                           </p>
                         </div>
                         <Link
                           aria-label={`Open ${customerName} follow-up`}
-                          className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-brand-900 text-white transition-colors hover:bg-brand-700"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-brand-900 text-white transition-colors hover:bg-brand-700"
                           href={`/dashboard/calls/${call.id}`}
                         >
                           <Phone aria-hidden="true" className="h-4 w-4" />
@@ -1750,18 +1761,18 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                     );
                   })}
                   {!dashboardLoading && !followUpCalls.length && (
-                    <p className="px-4 py-7 text-center text-[12px] text-muted">
+                    <p className="px-4 py-7 text-center text-[13px] text-muted">
                       No recent calls are marked for follow-up.
                     </p>
                   )}
                   {dashboardLoading && !dashboardData && (
-                    <p className="px-4 py-7 text-center text-[12px] text-muted">
+                    <p className="px-4 py-7 text-center text-[13px] text-muted">
                       Loading follow-ups…
                     </p>
                   )}
                 </div>
                 <Link
-                  className="block border-t border-border px-4 py-3 text-[11px] font-semibold text-brand-700 hover:bg-brand-50"
+                  className="block border-t border-border px-4 py-3 font-sans text-[14px] font-medium text-brand-700 hover:bg-brand-50"
                   href="/dashboard/calls"
                 >
                   View call records
@@ -1769,17 +1780,17 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
               </section>
 
               <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
-                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-[22px] py-[18px]">
                   <div className="flex items-center gap-2">
                     <Bell
                       aria-hidden="true"
                       className="h-4 w-4 text-brand-700"
                     />
-                    <h2 className="text-[14px] font-semibold text-ink">
+                    <h2 className="font-display text-[16px] font-medium text-ink">
                       Notifications
                     </h2>
                   </div>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-xs text-muted">
                     {dashboardData
                       ? `${dashboardData.unreadCount} unread`
                       : "—"}
@@ -1807,7 +1818,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                         key={notification.id}
                       >
                         <span
-                          className={`grid h-8 w-8 shrink-0 place-items-center rounded-[9px] ${iconTone}`}
+                          className={`grid h-8 w-8 shrink-0 place-items-center rounded-[12px] ${iconTone}`}
                         >
                           <NotificationIcon
                             aria-hidden="true"
@@ -1816,7 +1827,7 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            <span className="truncate text-[10px] font-semibold text-ink">
+                            <span className="truncate text-[13px] font-medium text-ink">
                               {notification.title}
                             </span>
                             {!notification.readAt && (
@@ -1826,10 +1837,10 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                               />
                             )}
                           </span>
-                          <span className="mt-0.5 block truncate text-[10px] leading-3 text-muted">
+                          <span className="mt-0.5 block truncate text-xs leading-[1.5] text-muted">
                             {notification.message}
                           </span>
-                          <span className="mt-0.5 block text-[10px] leading-3 text-muted">
+                          <span className="mt-0.5 block text-xs leading-[1.5] text-muted">
                             {formatRelativeTime(notification.createdAt)}
                           </span>
                         </span>
@@ -1838,12 +1849,12 @@ export default function AgentDashboard({ user }: AgentDashboardProps) {
                   })}
                   {!dashboardLoading &&
                     dashboardData?.notifications.length === 0 && (
-                      <p className="px-4 py-7 text-center text-[12px] text-muted">
+                      <p className="px-4 py-7 text-center text-[13px] text-muted">
                         You’re all caught up.
                       </p>
                     )}
                   {dashboardLoading && !dashboardData && (
-                    <p className="px-4 py-7 text-center text-[12px] text-muted">
+                    <p className="px-4 py-7 text-center text-[13px] text-muted">
                       Loading notifications…
                     </p>
                   )}

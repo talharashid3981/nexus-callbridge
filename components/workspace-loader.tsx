@@ -30,7 +30,7 @@ export default function WorkspaceLoader({
             <span className="workspace-loader__beam" />
           </span>
         </div>
-        <p className="mt-3 text-sm font-semibold text-ink">{label}</p>
+        <p className="mt-3 text-[13px] font-medium text-ink">{label}</p>
         <span aria-hidden="true" className="workspace-loader__dots">
           <span />
           <span />

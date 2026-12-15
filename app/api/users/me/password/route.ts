@@ -1,8 +1,10 @@
 import bcrypt from "bcryptjs";
-import { verify } from "jsonwebtoken";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { connectToDatabase } from "@/lib/db/connect";
+import {
+  deleteSessionsForUser,
+  getAuthenticatedUser,
+} from "@/lib/auth/session";
 import User from "@/models/User";
 
 const changePasswordSchema = z.object({
@@ -11,35 +13,19 @@ const changePasswordSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const token = request.cookies.get("cb_session")?.value;
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
+  if (!process.env.JWT_SECRET) {
     return NextResponse.json(
       { message: "Authentication is not configured" },
       { status: 500 },
     );
   }
 
-  if (!token) {
-    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
-  }
-
-  let userId: string;
-
-  try {
-    const payload = verify(token, secret, {
-      issuer: "nexus-callbridge",
-      audience: "nexus-callbridge",
-    });
-
-    if (typeof payload === "string" || typeof payload.sub !== "string") {
-      throw new Error("Invalid session subject");
-    }
-
-    userId = payload.sub;
-  } catch {
-    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
+  const user = await getAuthenticatedUser(request);
+  if (!user) {
+    return NextResponse.json(
+      { message: "Authentication required" },
+      { status: 401 },
+    );
   }
 
   let body: unknown;
@@ -59,16 +45,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  await connectToDatabase();
-  const user = await User.findById(userId).select("+passwordHash");
-
-  if (!user || !user.isActive) {
-    return NextResponse.json({ message: "Authentication required" }, { status: 401 });
+  const passwordUser = await User.findById(user._id).select("+passwordHash");
+  if (!passwordUser) {
+    return NextResponse.json(
+      { message: "Authentication required" },
+      { status: 401 },
+    );
   }
 
   const passwordMatches = await bcrypt.compare(
     parsed.data.currentPassword,
-    user.passwordHash,
+    passwordUser.passwordHash,
   );
 
   if (!passwordMatches) {
@@ -78,8 +65,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  user.passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
-  await user.save();
+  passwordUser.passwordHash = await bcrypt.hash(
+    parsed.data.newPassword,
+    12,
+  );
+  await passwordUser.save();
+  await deleteSessionsForUser(passwordUser._id.toString());
 
   const response = NextResponse.json({
     message: "Password changed. Please sign in again.",

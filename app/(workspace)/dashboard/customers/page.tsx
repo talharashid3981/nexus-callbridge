@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { Archive, Plus, RotateCcw, Search } from "lucide-react";
+import { Archive, Plus, RotateCcw, Search, X } from "lucide-react";
 import DashboardSessionPage, {
   type DashboardUser,
 } from "../dashboard-session-page";
@@ -13,6 +13,7 @@ import {
   type ActiveAgentOption,
 } from "@/lib/customers/client";
 import ClickToCallButton from "@/components/click-to-call-button";
+import CustomerCreateForm from "@/components/customer-create-form";
 import { useToastState } from "@/components/use-toast-state";
 
 type CustomerStatus =
@@ -42,7 +43,8 @@ interface Pagination {
 }
 
 const fieldClass =
-  "mt-1.5 h-9 w-full rounded-[10px] border border-border-input bg-surface px-3 text-[12px] text-ink outline-none transition focus:border-brand-700 focus:ring-4 focus:ring-brand-700/15";
+  "mt-[7px] h-11 w-full rounded-[10px] border border-border-input bg-surface px-[14px] text-[14px] text-ink outline-none transition focus:border-brand-700 focus:ring-4 focus:ring-brand-700/15";
+const labelClass = "block text-[13px] font-medium text-text";
 
 function customerInitials(name: string) {
   return name
@@ -88,6 +90,22 @@ function CustomersContent({ user }: { user: DashboardUser }) {
   const [refresh, setRefresh] = useState(0);
   const [pendingCustomerId, setPendingCustomerId] = useState("");
   const [logoutPending, setLogoutPending] = useState(false);
+  const [addPanelOpen, setAddPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!addPanelOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setAddPanelOpen(false);
+      window.requestAnimationFrame(() => {
+        document.getElementById("add-customer-button")?.focus();
+      });
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [addPanelOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -230,42 +248,51 @@ function CustomersContent({ user }: { user: DashboardUser }) {
       <div className="space-y-4">
         <section className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[23px]">
+            <h1 className="text-[27px] font-medium leading-[1.2] tracking-[-0.03em] text-ink">
               Customers
             </h1>
-            <p className="mt-1 text-[12px] leading-5 text-text-2">
+            <p className="mt-1 text-[13px] leading-[1.5] text-text-2">
               {user.role === "supervisor"
                 ? "Review customer records, assignments, and account status."
                 : "Manage the customers assigned to you and call them from the browser phone."}
             </p>
           </div>
-          <Link
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[9px] border border-brand-900 bg-brand-900 px-3.5 text-[12px] font-semibold text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-            href="/dashboard/customers/new"
+          <button
+            aria-controls="add-customer-panel"
+            aria-expanded={addPanelOpen}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-brand-900 bg-brand-900 px-[15px] font-sans text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_2px_rgba(5,54,33,.35)] transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            id="add-customer-button"
+            onClick={() => {
+              setAddPanelOpen(true);
+              window.requestAnimationFrame(() =>
+                document.getElementById("panel-customer-full-name")?.focus(),
+              );
+            }}
+            type="button"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Add customer
-          </Link>
+          </button>
         </section>
 
-        <section className="rounded-[14px] border border-border bg-surface p-4 shadow-none sm:p-[18px]">
+        <section className="rounded-[14px] border border-border bg-surface p-5 shadow-none sm:px-[22px] sm:py-5">
         <form
-          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+          className={`grid grid-cols-1 gap-x-5 gap-y-[18px] sm:grid-cols-2 ${
             user.role === "supervisor"
               ? "xl:grid-cols-[minmax(220px,1.65fr)_minmax(145px,1fr)_minmax(145px,1fr)_minmax(145px,1fr)_40px]"
               : "lg:grid-cols-[minmax(250px,1.65fr)_minmax(170px,1fr)_minmax(170px,1fr)_40px]"
           }`}
           onSubmit={submitSearch}
         >
-          <label className="block text-[11px] font-semibold text-text">
+          <label className={labelClass}>
             Search name, phone, email, or company
             <span className="relative block">
               <Search
                 aria-hidden="true"
-                className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+                className="absolute left-[14px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-muted"
               />
               <input
-                className={`${fieldClass} pl-9`}
+                className={`${fieldClass} pl-[41px]`}
                 maxLength={100}
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search customers"
@@ -273,7 +300,7 @@ function CustomersContent({ user }: { user: DashboardUser }) {
               />
             </span>
           </label>
-          <label className="block text-[11px] font-semibold text-text">
+          <label className={labelClass}>
             Customer status
             <select
               className={fieldClass}
@@ -290,7 +317,7 @@ function CustomersContent({ user }: { user: DashboardUser }) {
               <option>Follow-up Required</option>
             </select>
           </label>
-          <label className="block text-[11px] font-semibold text-text">
+          <label className={labelClass}>
             Records
             <select
               className={fieldClass}
@@ -308,7 +335,7 @@ function CustomersContent({ user }: { user: DashboardUser }) {
             </select>
           </label>
           {user.role === "supervisor" && (
-            <label className="block text-[11px] font-semibold text-text">
+            <label className={labelClass}>
               Assigned agent
               <select
                 className={fieldClass}
@@ -330,7 +357,7 @@ function CustomersContent({ user }: { user: DashboardUser }) {
           )}
           <button
             aria-label="Search"
-            className="mt-auto inline-flex h-9 w-10 items-center justify-center self-end rounded-[10px] border border-border bg-surface text-text-2 transition hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="mt-auto inline-flex h-10 w-10 items-center justify-center self-end rounded-[10px] border border-border bg-surface text-text-2 transition hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             type="submit"
             title="Search"
           >
@@ -353,8 +380,8 @@ function CustomersContent({ user }: { user: DashboardUser }) {
         <section className="overflow-hidden rounded-[14px] border border-border bg-surface shadow-none">
           <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left">
-            <thead className="bg-surface-soft/60">
-              <tr className="border-b border-border text-[10px] font-medium text-muted">
+            <thead className="bg-table-header">
+              <tr className="border-b border-border text-xs font-medium text-muted">
                 <th className="px-4 py-2.5 font-medium">Customer</th>
                 <th className="px-3 py-2.5 font-medium">Primary phone</th>
                 <th className="px-3 py-2.5 font-medium">Status</th>
@@ -397,38 +424,38 @@ function CustomersContent({ user }: { user: DashboardUser }) {
                         </span>
                         <span className="min-w-0">
                           <Link
-                            className="block truncate text-[12px] font-semibold text-text hover:text-brand-700"
+                            className="block truncate text-[13px] font-medium text-text hover:text-brand-700"
                             href={`/dashboard/customers/${customer.id}`}
                           >
                             {customer.fullName || "Unnamed customer"}
                           </Link>
-                          <span className="mt-0.5 block max-w-[190px] truncate text-[10px] text-muted">
+                          <span className="mt-0.5 block max-w-[190px] truncate text-xs text-muted">
                             {customer.email || customer.company || "—"}
                           </span>
                         </span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-[11px] text-text">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-[13px] text-text">
                       {customer.primaryPhone}
                     </td>
                     <td className="px-3 py-2.5">
                       <span
-                        className={`before:mr-1.5 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full ${customerStatusTone(customer.status)} inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold`}
+                        className={`before:mr-1.5 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full ${customerStatusTone(customer.status)} inline-flex h-6 items-center whitespace-nowrap rounded-[12px] px-2.5 text-xs font-medium`}
                       >
                         {customer.status}
                       </span>
                       {customer.isArchived && (
-                        <span className="ml-1 inline-flex whitespace-nowrap rounded-full bg-status-offline-bg px-2 py-1 text-[10px] font-semibold text-status-offline-text">
+                        <span className="ml-1 inline-flex h-6 whitespace-nowrap items-center rounded-[12px] bg-status-offline-bg px-2.5 text-xs font-medium text-status-offline-text">
                           Archived
                         </span>
                       )}
                     </td>
                     {user.role === "supervisor" && (
-                      <td className="px-3 py-2.5 text-[11px] text-text">
+                      <td className="px-3 py-2.5 text-[13px] text-text">
                         {customer.assignedAgent?.name ?? "Unassigned"}
                       </td>
                     )}
-                    <td className="whitespace-nowrap px-3 py-2.5 text-[10px] text-muted">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted">
                       {new Date(customer.updatedAt).toLocaleString()}
                     </td>
                     <td className="px-4 py-2.5">
@@ -452,7 +479,7 @@ function CustomersContent({ user }: { user: DashboardUser }) {
                         )}
                       <button
                         aria-label={`${customer.isArchived ? "Restore" : "Archive"} ${customer.fullName || "customer"}`}
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border border-border px-2.5 text-[10px] font-semibold text-text-2 transition hover:bg-surface-soft hover:text-ink disabled:opacity-50"
+                        className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text-2 transition hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50"
                         disabled={pendingCustomerId === customer.id}
                         onClick={() => void changeArchive(customer)}
                         type="button"
@@ -478,14 +505,14 @@ function CustomersContent({ user }: { user: DashboardUser }) {
           </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5">
-          <p className="text-[10px] text-text-2">
+          <p className="text-xs text-text-2">
             {pagination.totalCount === 0
               ? "No customers to display"
               : `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.totalCount)} of ${pagination.totalCount} customers`}
           </p>
           <div className="flex gap-2">
             <button
-              className="min-h-9 rounded-[8px] border border-border px-3 text-[10px] font-medium text-text transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+              className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text transition hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
               disabled={loading || pagination.page <= 1}
               onClick={() =>
                 setPagination((current) => ({
@@ -498,7 +525,7 @@ function CustomersContent({ user }: { user: DashboardUser }) {
               Previous
             </button>
             <button
-              className="min-h-9 rounded-[8px] border border-border px-3 text-[10px] font-medium text-text transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+              className="h-10 rounded-[10px] border border-border px-[15px] font-sans text-[14px] font-medium text-text transition hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
               disabled={loading || pagination.page >= pagination.totalPages}
               onClick={() =>
                 setPagination((current) => ({
@@ -514,6 +541,54 @@ function CustomersContent({ user }: { user: DashboardUser }) {
         </div>
         </section>
       </div>
+
+      {addPanelOpen && (
+        <aside
+          aria-label="Add customer"
+          className="fixed right-4 top-[82px] z-50 max-h-[calc(100vh-98px)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[14px] border border-border bg-surface p-5 shadow-[0_18px_40px_-18px_rgba(5,54,33,0.4)] sm:right-6 sm:p-6 lg:right-7"
+          id="add-customer-panel"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[16px] font-medium text-ink">
+                Add customer
+              </h2>
+              <p className="mt-1 text-[13px] leading-5 text-muted">
+                Add a customer record and validate their primary phone number.
+              </p>
+            </div>
+            <button
+              aria-label="Close add customer panel"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-border bg-surface text-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              onClick={() => {
+                setAddPanelOpen(false);
+                window.requestAnimationFrame(() =>
+                  document.getElementById("add-customer-button")?.focus(),
+                );
+              }}
+              type="button"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-5">
+            <CustomerCreateForm
+              onCancel={() => {
+                setAddPanelOpen(false);
+                window.requestAnimationFrame(() =>
+                  document.getElementById("add-customer-button")?.focus(),
+                );
+              }}
+              onCreated={(customerId) => {
+                setAddPanelOpen(false);
+                router.push(`/dashboard/customers/${customerId}`);
+              }}
+              user={user}
+              variant="panel"
+            />
+          </div>
+        </aside>
+      )}
     </DashboardShell>
   );
 }
