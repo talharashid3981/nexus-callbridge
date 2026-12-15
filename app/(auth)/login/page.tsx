@@ -16,7 +16,7 @@ import {
   PhoneCall,
   PhoneOff,
 } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Background from "@/components/background";
 import { useToastState } from "@/components/use-toast-state";
 
@@ -44,6 +44,31 @@ export default function LoginPage() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [, setError] = useToastState("error");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function redirectAuthenticatedUser() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          cache: "no-store",
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          router.replace("/dashboard");
+          router.refresh();
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Could not verify the existing session", error);
+        }
+      }
+    }
+
+    void redirectAuthenticatedUser();
+    return () => controller.abort();
+  }, [router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
